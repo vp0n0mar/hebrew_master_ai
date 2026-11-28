@@ -16,7 +16,7 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || e.request.url.includes('/api/')) return;
+  if (e.request.method !== 'GET' || !e.request.url.startsWith('http') || e.request.url.includes('/api/')) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {
