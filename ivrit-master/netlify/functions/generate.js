@@ -1,83 +1,79 @@
-import { GoogleGenAI, Type } from "@google/genai";
-
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-
 const responseSchema = {
-  type: Type.OBJECT,
+  type: "OBJECT",
   properties: {
-    hebrew: { type: Type.STRING, description: "Слово или инфинитив на иврите с полными огласовками (никуд)" },
-    hebrewClean: { type: Type.STRING, description: "То же слово на иврите БЕЗ огласовок" },
-    category: { type: Type.STRING, enum: ["verbs", "work", "slang", "everyday", "pronouns"] },
-    binyan: { type: Type.STRING, description: "Название биньяна или пустая строка" },
-    root: { type: Type.STRING, description: "Трёхбуквенный корень или пустая строка" },
-    prep: { type: Type.STRING, description: "Предлог управления или пустая строка" },
+    hebrew: { type: "STRING", description: "Слово или инфинитив на иврите с полными огласовками (никуд)" },
+    hebrewClean: { type: "STRING", description: "То же слово на иврите БЕЗ огласовок" },
+    category: { type: "STRING", enum: ["verbs", "work", "slang", "everyday", "pronouns"] },
+    binyan: { type: "STRING", description: "Название биньяна или пустая строка" },
+    root: { type: "STRING", description: "Трёхбуквенный корень или пустая строка" },
+    prep: { type: "STRING", description: "Предлог управления или пустая строка" },
     translit: {
-      type: Type.OBJECT,
+      type: "OBJECT",
       properties: {
-        ru: { type: Type.STRING },
-        en: { type: Type.STRING },
-        fr: { type: Type.STRING }
+        ru: { type: "STRING" },
+        en: { type: "STRING" },
+        fr: { type: "STRING" }
       },
       required: ["ru", "en", "fr"]
     },
     meaning: {
-      type: Type.OBJECT,
+      type: "OBJECT",
       properties: {
-        ru: { type: Type.STRING },
-        en: { type: Type.STRING },
-        fr: { type: Type.STRING }
+        ru: { type: "STRING" },
+        en: { type: "STRING" },
+        fr: { type: "STRING" }
       },
       required: ["ru", "en", "fr"]
     },
     example: {
-      type: Type.OBJECT,
+      type: "OBJECT",
       properties: {
-        he: { type: Type.STRING },
-        ru: { type: Type.STRING },
-        en: { type: Type.STRING },
-        fr: { type: Type.STRING }
+        he: { type: "STRING" },
+        ru: { type: "STRING" },
+        en: { type: "STRING" },
+        fr: { type: "STRING" }
       },
       required: ["he", "ru", "en", "fr"]
     },
-    isVerb: { type: Type.BOOLEAN },
+    isVerb: { type: "BOOLEAN" },
     tenses: {
-      type: Type.OBJECT,
+      type: "OBJECT",
       properties: {
         present: {
-          type: Type.ARRAY,
+          type: "ARRAY",
           items: {
-            type: Type.OBJECT,
+            type: "OBJECT",
             properties: {
-              pronoun: { type: Type.STRING },
-              he: { type: Type.STRING },
-              tr_ru: { type: Type.STRING },
-              tr_en: { type: Type.STRING }
+              pronoun: { type: "STRING" },
+              he: { type: "STRING" },
+              tr_ru: { type: "STRING" },
+              tr_en: { type: "STRING" }
             },
             required: ["pronoun", "he", "tr_ru", "tr_en"]
           }
         },
         past: {
-          type: Type.ARRAY,
+          type: "ARRAY",
           items: {
-            type: Type.OBJECT,
+            type: "OBJECT",
             properties: {
-              pronoun: { type: Type.STRING },
-              he: { type: Type.STRING },
-              tr_ru: { type: Type.STRING },
-              tr_en: { type: Type.STRING }
+              pronoun: { type: "STRING" },
+              he: { type: "STRING" },
+              tr_ru: { type: "STRING" },
+              tr_en: { type: "STRING" }
             },
             required: ["pronoun", "he", "tr_ru", "tr_en"]
           }
         },
         future: {
-          type: Type.ARRAY,
+          type: "ARRAY",
           items: {
-            type: Type.OBJECT,
+            type: "OBJECT",
             properties: {
-              pronoun: { type: Type.STRING },
-              he: { type: Type.STRING },
-              tr_ru: { type: Type.STRING },
-              tr_en: { type: Type.STRING }
+              pronoun: { type: "STRING" },
+              he: { type: "STRING" },
+              tr_ru: { type: "STRING" },
+              tr_en: { type: "STRING" }
             },
             required: ["pronoun", "he", "tr_ru", "tr_en"]
           }
@@ -93,6 +89,11 @@ export const handler = async (event) => {
     return { statusCode: 405, body: JSON.stringify({ error: "Method Not Allowed" }) };
   }
 
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return { statusCode: 500, body: JSON.stringify({ error: "Missing GEMINI_API_KEY" }) };
+  }
+
   try {
     const { query } = JSON.parse(event.body || "{}");
     if (!query || query.trim().length > 120) {
@@ -105,20 +106,37 @@ export const handler = async (event) => {
 Если это глагол (isVerb: true), обязательно заполни tenses (present, past, future) для всех 10 лиц и родов строго в порядке:
 אֲנִי, אַתָּה, אַתְּ, הוּא, הִיא, אֲנַחְנוּ, אַתֶּם, אַתֶּן, הֵם, הֵן.`;
 
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: responseSchema,
-        temperature: 0.2
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: responseSchema,
+            temperature: 0.2
+          }
+        })
       }
-    });
+    );
+
+    const data = await res.json();
+    if (!res.ok) {
+      console.error("Gemini API error:", data);
+      return {
+        statusCode: 500,
+        body: JSON.stringify({ error: data.error?.message || "Gemini API error" })
+      };
+    }
+
+    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
 
     return {
       statusCode: 200,
       headers: { "Content-Type": "application/json" },
-      body: response.text
+      body: rawText
     };
   } catch (err) {
     console.error("Gemini error:", err);
