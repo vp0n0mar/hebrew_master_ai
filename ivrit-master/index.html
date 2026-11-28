@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#2563eb" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Ivrit Master" />
+    <link rel="manifest" href="/manifest.json" />
+    <title>Ivrit Master AI — 212 карточек (RU / EN / FR)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .hebrew {
+            font-family: 'Heebo', sans-serif;
+            direction: rtl;
+        }
+
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 text-slate-900 min-h-screen pb-24">
+
+    <!-- Баннер установки PWA -->
+    <div id="install-banner"
+        class="hidden bg-blue-600 text-white px-4 py-2.5 text-xs flex items-center justify-between gap-2">
+        <span id="install-text">📲 Добавь на экран «Домой»: нажми «Поделиться» → «На экран Домой»</span>
+        <button onclick="document.getElementById('install-banner').classList.add('hidden')"
+            class="text-white/80 hover:text-white font-bold px-2">✕</button>
+    </div>
+
+    <!-- Шапка -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div
+                    class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-xl hebrew shadow-sm">
+                    א</div>
+                <div>
+                    <h1 class="font-bold text-base leading-tight">Ivrit Master AI</h1>
+                    <div class="flex items-center gap-1.5 text-[11px] text-slate-500">
+                        <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span id="sync-label">База готова (212)</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <div
+                    class="hidden sm:flex items-center gap-2 bg-slate-100 px-2.5 py-1 rounded-lg text-xs font-semibold">
+                    <span class="text-emerald-600">✓ <span id="stat-correct">0</span></span>
+                    <span class="text-slate-300">|</span>
+                    <span class="text-amber-600">🔥 <span id="stat-streak">0</span></span>
+                </div>
+
+                <div class="flex bg-slate-100 p-0.5 rounded-lg text-xs font-bold">
+                    <button onclick="setLang('ru')" data-lang="ru"
+                        class="lang-btn px-2 py-1 rounded-md bg-white text-blue-600 shadow-sm">RU</button>
+                    <button onclick="setLang('en')" data-lang="en"
+                        class="lang-btn px-2 py-1 rounded-md text-slate-600">EN</button>
+                    <button onclick="setLang('fr')" data-lang="fr"
+                        class="lang-btn px-2 py-1 rounded-md text-slate-600">FR</button>
+                </div>
+
+                <button id="auth-btn" onclick="toggleAuth()"
+                    class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+                    Войти
+                </button>
+            </div>
+        </div>
+
+        <nav class="max-w-3xl mx-auto px-4 flex gap-1 overflow-x-auto hide-scrollbar border-t border-slate-100">
+            <button onclick="switchTab('train')" id="tab-train"
+                class="nav-tab px-3 py-2.5 text-xs font-bold border-b-2 border-blue-600 text-blue-600 whitespace-nowrap">🎯
+                <span data-i18n="nav_train">Тренировка</span></button>
+            <button onclick="switchTab('dict')" id="tab-dict"
+                class="nav-tab px-3 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-500 whitespace-nowrap">📖
+                <span data-i18n="nav_dict">Словарь</span> (<span id="words-count">0</span>)</button>
+            <button onclick="switchTab('pronouns')" id="tab-pronouns"
+                class="nav-tab px-3 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-500 whitespace-nowrap">👤
+                <span data-i18n="nav_pronouns">Местоимения</span></button>
+            <button onclick="switchTab('ai')" id="tab-ai"
+                class="nav-tab px-3 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-500 whitespace-nowrap">✨
+                <span data-i18n="nav_ai">Добавить с ИИ</span></button>
+        </nav>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4 pt-5">
+
+        <!-- ТРЕНИРОВКА -->
+        <section id="view-train" class="space-y-4">
+            <div class="flex flex-wrap gap-1.5">
+                <button onclick="setTrainMode('he2native')" data-mode="he2native"
+                    class="mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white"
+                    data-i18n="m_he2n">Иврит → Перевод</button>
+                <button onclick="setTrainMode('native2he')" data-mode="native2he"
+                    class="mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700"
+                    data-i18n="m_n2he">Перевод → Иврит</button>
+                <button onclick="setTrainMode('verbs')" data-mode="verbs"
+                    class="mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700"
+                    data-i18n="m_verbs">⏱️ Глаголы (10 лиц)</button>
+                <button onclick="setTrainMode('pronouns')" data-mode="pronouns"
+                    class="mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700"
+                    data-i18n="m_pron">👤 Местоимения</button>
+                <button onclick="setTrainMode('mistakes')" data-mode="mistakes"
+                    class="mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-rose-200 text-rose-600">⚠️
+                    <span data-i18n="m_err">Ошибки</span> (<span id="mistakes-count">0</span>)</button>
+            </div>
+
+            <div id="quiz-card" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <div class="flex items-center justify-between text-xs text-slate-400 mb-3">
+                    <span id="quiz-badge"
+                        class="bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full font-medium">Глаголы</span>
+                    <button onclick="speakCurrent()"
+                        class="flex items-center gap-1 text-blue-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg font-semibold">🔊
+                        <span data-i18n="listen">Озвучить</span></button>
+                </div>
+
+                <div class="text-center py-4">
+                    <div id="quiz-question" class="text-3xl sm:text-4xl font-extrabold text-slate-900 mb-2">...</div>
+                    <div id="quiz-sub" class="text-sm text-slate-500">...</div>
+                </div>
+
+                <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4"></div>
+
+                <div id="quiz-feedback" class="hidden mt-5 pt-4 border-t border-slate-100">
+                    <div id="feedback-status" class="font-bold text-sm mb-2"></div>
+                    <div id="feedback-example" class="bg-slate-50 rounded-xl p-3 text-xs space-y-1 mb-3"></div>
+                    <div id="feedback-tenses" class="hidden space-y-3 mb-4"></div>
+                    <button onclick="nextQuestion()"
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl text-sm transition"
+                        data-i18n="next_q">
+                        Следующий вопрос →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- СЛОВАРЬ -->
+        <section id="view-dict" class="hidden space-y-4">
+            <div class="flex flex-col sm:flex-row gap-2">
+                <input id="search-input" oninput="renderDict()" type="text" placeholder="Поиск / Search / Recherche..."
+                    class="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-blue-500" />
+                <select id="cat-filter" onchange="renderDict()"
+                    class="bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium">
+                    <option value="all">Все (212+)</option>
+                    <option value="verbs">Глаголы (37 • 5 биньянов)</option>
+                    <option value="work">Работа и чат (35)</option>
+                    <option value="slang">Разговорный и сленг (36)</option>
+                    <option value="everyday">Быт и связки (36)</option>
+                    <option value="pronouns">Местоимения (68)</option>
+                    <option value="community">✨ Добавленные ИИ</option>
+                </select>
+                <button onclick="exportBackup()"
+                    class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold px-3 py-2.5 rounded-xl whitespace-nowrap">📥
+                    JSON</button>
+            </div>
+            <div id="dict-list" class="space-y-2.5"></div>
+        </section>
+
+        <!-- МЕСТОИМЕНИЯ -->
+        <section id="view-pronouns" class="hidden space-y-4">
+            <div class="bg-blue-50 border border-blue-100 rounded-2xl p-4 text-xs text-blue-900" data-i18n="pron_hint">
+                Нажми на любую форму на иврите, чтобы прослушать произношение. Все 68 форм включены в режим тренировки.
+            </div>
+            <div id="pronouns-tables" class="space-y-4"></div>
+        </section>
+
+        <!-- ДОБАВИТЬ С ИИ -->
+        <section id="view-ai" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                <div>
+                    <h2 class="font-bold text-base" data-i18n="ai_title">✨ Умное добавление слова в общий словарь</h2>
+                    <p class="text-xs text-slate-500 mt-1" data-i18n="ai_desc">Введи слово на русском, английском,
+                        французском, иврите или транскрипцией (например: легашпия, опаздывать, סבבה). ИИ создаст
+                        карточку на 3 языка с 10 формами глагола и сохранит для всей группы.</p>
+                </div>
+
+                <div class="flex gap-2">
+                    <input id="ai-input" type="text" placeholder="легашпия / order / להספיק..."
+                        class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm focus:outline-none focus:border-blue-500"
+                        onkeydown="if(event.key==='Enter') generateWordAI()" />
+                    <button id="ai-btn" onclick="generateWordAI()"
+                        class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-3 rounded-xl text-sm whitespace-nowrap transition"
+                        data-i18n="ai_go">
+                        Разобрать
+                    </button>
+                </div>
+
+                <div id="ai-status" class="hidden text-xs font-medium text-blue-600">⏳ ИИ анализирует слово, подбирает
+                    биньян и спряжения...</div>
+
+                <div id="ai-preview"
+                    class="hidden border border-emerald-200 bg-emerald-50/40 rounded-2xl p-4 space-y-3">
+                    <div id="ai-preview-content"></div>
+                    <button onclick="saveGeneratedWord()"
+                        class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow-sm"
+                        data-i18n="ai_save">
+                        💾 Сохранить в общий словарь группы
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Модалка карточки -->
+    <div id="word-modal"
+        class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+        onclick="if(event.target===this) closeModal()">
+        <div class="bg-white w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 space-y-4">
+            <div class="flex justify-between items-start">
+                <div>
+                    <div id="modal-he" class="text-3xl font-extrabold hebrew text-slate-900"></div>
+                    <div id="modal-tr" class="text-sm text-blue-600 font-medium"></div>
+                </div>
+                <button onclick="closeModal()"
+                    class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+            </div>
+            <div id="modal-body" class="space-y-4"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, doc, setDoc, getDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // =========================================================================
+        // ВСТАВЬ СЮДА СВОЙ FIREBASE CONFIG ИЗ CONSOLE.FIREBASE.GOOGLE.COM
+        // =========================================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyCJyxJVK2K3E25QBNVHLIYzlNblUWxTumY",
+            authDomain: "hebrewgame.firebaseapp.com",
+            projectId: "hebrewgame",
+            storageBucket: "hebrewgame.firebasestorage.app",
+            messagingSenderId: "848145336078",
+            appId: "1:848145336078:web:9e648c08d7850bbb5c795f",
+            measurementId: "G-ZWMLE58CV7"
+        };
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').catch(() => { });
+        }
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+        if (!isStandalone && /iPhone|iPad|Android/i.test(navigator.userAgent)) {
+            document.getElementById('install-banner').classList.remove('hidden');
+        }
+
+        const UI_TEXT = {
+            ru: {
+                nav_train: "Тренировка", nav_dict: "Словарь", nav_pronouns: "Местоимения", nav_ai: "Добавить с ИИ",
+                m_he2n: "Иврит → Перевод", m_n2he: "Перевод → Иврит", m_verbs: "⏱️ Глаголы (10 лиц)", m_pron: "👤 Местоимения", m_err: "Ошибки",
+                listen: "Озвучить", next_q: "Следующий вопрос →", pron_hint: "Нажми на любую форму на иврите для озвучки. Все 68 форм включены в тесты.",
+                ai_title: "✨ Умное добавление слова в общий словарь",
+                ai_desc: "Введи слово на русском, английском, французском, иврите или транскрипцией. ИИ переведёт на 3 языка, разложит глагол по 10 лицам и сохранит для группы.",
+                ai_go: "Разобрать", ai_save: "💾 Сохранить в общий словарь группы"
+            },
+            en: {
+                nav_train: "Practice", nav_dict: "Dictionary", nav_pronouns: "Pronouns", nav_ai: "Add with AI",
+                m_he2n: "Hebrew → Translation", m_n2he: "Translation → Hebrew", m_verbs: "⏱️ Verbs (10 forms)", m_pron: "👤 Pronouns", m_err: "Mistakes",
+                listen: "Listen", next_q: "Next question →", pron_hint: "Tap any Hebrew form to listen. All 68 forms are included in quizzes.",
+                ai_title: "✨ Smart AI Word Generator",
+                ai_desc: "Enter a word in Russian, English, French, Hebrew or transliteration. AI generates 3-language translations and all 10 verb conjugations.",
+                ai_go: "Analyze", ai_save: "💾 Save to shared group dictionary"
+            },
+            fr: {
+                nav_train: "Entraînement", nav_dict: "Dictionnaire", nav_pronouns: "Pronoms", nav_ai: "Ajouter avec IA",
+                m_he2n: "Hébreu → Traduction", m_n2he: "Traduction → Hébreu", m_verbs: "⏱️ Verbes (10 pers.)", m_pron: "👤 Pronoms", m_err: "Erreurs",
+                listen: "Écouter", next_q: "Question suivante →", pron_hint: "Appuyez sur une forme en hébreu pour l'écouter. Les 68 formes sont incluses dans les quiz.",
+                ai_title: "✨ Ajout intelligent avec IA",
+                ai_desc: "Entrez un mot en russe, anglais, français, hébreu ou phonétique. L'IA traduit en 3 langues et conjugue les verbes aux 10 personnes.",
+                ai_go: "Analyser", ai_save: "💾 Enregistrer dans le dictionnaire partagé"
+            }
+        };
+
+        // =========================================================================
+        // ПОЛНАЯ БАЗА: 37 ГЛАГОЛОВ (5 БИНЬЯНОВ, 10 ЛИЦ x 3 ВРЕМЕНИ)
+        // Формат: [he, clean, binyan, root, prep, tr_ru, tr_en, ru, en, fr, ex_he, ex_ru, ex_en, ex_fr,
+        //          [pres_m, pres_f, pres_mp, pres_fp],
+        //          [past_1s, past_2ms, past_2fs, past_3ms, past_3fs, past_1p, past_2mp, past_2fp, past_3p],
+        //          [fut_1s, fut_2ms, fut_2fs, fut_3ms, fut_3fs, fut_1p, fut_2mp, fut_2fp, fut_3p]]
+        // =========================================================================
+        const VERBS_RAW = [
+            ["לִכְתֹּב", "לכתוב", "פָּעַל (Пааль)", "כ-ת-ב", "אֶת", "лихто́в", "lichtóv", "писать", "to write", "écrire", "אֲנִי כּוֹתֵב הוֹדָעָה לַמְּנַהֵל.", "Я пишу сообщение менеджеру.", "I am writing a message to the manager.", "J'écris un message au responsable.",
+                ["כּוֹתֵב", "כּוֹתֶבֶת", "כּוֹתְבִים", "כּוֹתְבוֹת"],
+                ["כָּתַבְתִּי", "כָּתַבְתָּ", "כָּתַבְתְּ", "כָּתַב", "כָּתְבָה", "כָּתַבְנוּ", "כְּתַבְתֶּם", "כְּתַבְתֶּן", "כָּתְבוּ"],
+                ["אֶכְתֹּב", "תִּכְתֹּב", "תִּכְתְּבִי", "יִכְתֹּב", "תִּכְתֹּב", "נִכְתֹּב", "תִּכְתְּבוּ", "תִּכְתְּבוּ", "יִכְתְּבוּ"]],
+            ["לִקְרוֹא", "לקרוא", "פָּעַל (Пааль)", "ק-ר-א", "אֶת / לְ־", "ликро́", "likró", "читать / звать", "to read / call", "lire / appeler", "הִיא קוֹרֵאת סֵפֶר בְּעִבְרִית.", "Она читает книгу на иврите.", "She is reading a book in Hebrew.", "Elle lit un livre en hébreu.",
+                ["קוֹרֵא", "קוֹרֵאת", "קוֹרְאִים", "קוֹרְאוֹת"],
+                ["קָרָאתִי", "קָרָאתָ", "קָרָאת", "קָרָא", "קָרְאָה", "קָרָאנוּ", "קְרָאתֶם", "קְרָאתֶן", "קָרְאוּ"],
+                ["אֶקְרָא", "תִּקְרָא", "תִּקְרְאִי", "יִקְרָא", "תִּקְרָא", "נִקְרָא", "תִּקְרְאוּ", "תִּקְרְאוּ", "יִקְרְאוּ"]],
+            ["לַעֲבֹד", "לעבוד", "פָּעַל (Пааль)", "ע-ב-ד", "בְּ־", "лааво́д", "la'avód", "работать", "to work", "travailler", "אֲנַחְנוּ עוֹבְדִים עַד תֵּשַׁע בָּעֶרֶב.", "Мы работаем до девяти вечера.", "We work until nine in the evening.", "Nous travaillons jusqu'à neuf heures du soir.",
+                ["עוֹבֵד", "עוֹבֶדֶת", "עוֹבְדִים", "עוֹבְדוֹת"],
+                ["עָבַדְתִּי", "עָבַדְתָּ", "עָבַדְתְּ", "עָבַד", "עָבְדָה", "עָבַדְנוּ", "עֲבַדְתֶּם", "עֲבַדְתֶּן", "עָבְדוּ"],
+                ["אֶעֱבֹד", "תַּעֲבֹד", "תַּעַבְדִי", "יַעֲבֹד", "תַּעֲבֹד", "נַעֲבֹד", "תַּעַבְדוּ", "תַּעַבְדוּ", "יַעַבְדוּ"]],
+            ["לָלֶכֶת", "ללכת", "פָּעַל (Пааль)", "ה-ל-ך", "לְ־ / אֶל", "лале́хет", "laléchet", "идти, уходить", "to go, walk", "aller, marcher", "מָחָר נֵלֵךְ לַיָּם בְּאַשְׁקְלוֹן.", "Завтра мы пойдём на море в Ашкелоне.", "Tomorrow we will go to the beach in Ashkelon.", "Demain nous irons à la plage à Ashkelon.",
+                ["הוֹלֵךְ", "הוֹלֶכֶת", "הוֹלְכִים", "הוֹלְכוֹת"],
+                ["הָלַכְתִּי", "הָלַכְתָּ", "הָלַכְתְּ", "הָלַךְ", "הָלְכָה", "הָלַכְנוּ", "הֲלַכְתֶּם", "הֲלַכְתֶּן", "הָלְכוּ"],
+                ["אֵלֵךְ", "תֵּלֵךְ", "תֵּלְכִי", "יֵלֵךְ", "תֵּלֵךְ", "נֵלֵךְ", "תֵּלְכוּ", "תֵּלְכוּ", "יֵלְכוּ"]],
+            ["לָבוֹא", "לבוא", "פָּעַל (Пааль)", "ב-ו-א", "לְ־ / אֶל", "лаво́", "lavó", "приходить, приезжать", "to come", "venir", "תָּבוֹא אֵלֵינוּ בְּיוֹם שִׁשִּׁי!", "Приходи к нам в пятницу!", "Come over to us on Friday!", "Viens chez nous vendredi !",
+                ["בָּא", "בָּאָה", "בָּאִים", "בָּאוֹת"],
+                ["בָּאתִי", "בָּאתָ", "בָּאת", "בָּא", "בָּאָה", "בָּאנוּ", "בָּאתֶם", "בָּאתֶן", "בָּאוּ"],
+                ["אָבוֹא", "תָּבוֹא", "תָּבוֹאִי", "יָבוֹא", "תָּבוֹא", "נָבוֹא", "תָּבוֹאוּ", "תָּבוֹאוּ", "יָבוֹאוּ"]],
+            ["לָתֵת", "לתת", "פָּעַל (Пааль)", "נ-ת-ן", "אֶת / לְ־", "лате́т", "latét", "давать", "to give", "donner", "תֵּן לִי רֶגַע לִבְדֹּק.", "Дай мне секунду проверить.", "Give me a moment to check.", "Donne-moi un instant pour vérifier.",
+                ["נוֹתֵן", "נוֹתֶנֶת", "נוֹתְנִים", "נוֹתְנוֹת"],
+                ["נָתַתִּי", "נָתַתָּ", "נָתַתְּ", "נָתַן", "נָתְנָה", "נָתַנּוּ", "נְתַתֶּם", "נְתַתֶּן", "נָתְנוּ"],
+                ["אֶתֵּן", "תִּתֵּן", "תִּתְּנִי", "יִתֵּן", "תִּתֵּן", "נִתֵּן", "תִּתְּנוּ", "תִּתְּנוּ", "יִתְּנוּ"]],
+            ["לָקַחַת", "לקחת", "פָּעַל (Пааль)", "ל-ק-ח", "אֶת", "лака́хат", "lakáchat", "брать, взять", "to take", "prendre", "אֶקַּח אֶת הַכֶּלֶב לְטִיּוּל בַּבֹּקֶר.", "Я возьму собаку на прогулку утром.", "I will take the dog for a walk in the morning.", "Je promènerai le chien le matin.",
+                ["לוֹקֵחַ", "לוֹקַחַת", "לוֹקְחִים", "לוֹקְחוֹת"],
+                ["לָקַחְתִּי", "לָקַחְתָּ", "לָקַחְתְּ", "לָקַח", "לָקְחָה", "לָקַחְנוּ", "לְקַחְתֶּם", "לְקַחְתֶּן", "לָקְחוּ"],
+                ["אֶקַּח", "תִּקַּח", "תִּקְחִי", "יִקַּח", "תִּקַּח", "נִקַּח", "תִּקְחוּ", "תִּקְחוּ", "יִקְחוּ"]],
+            ["לַעֲשׂוֹת", "לעשות", "פָּעַל (Пааль)", "ע-ש-ה", "אֶת", "лаасо́т", "la'asót", "делать", "to do, make", "faire", "מָה אַתָּה עוֹשֶׂה הָעֶרֶב?", "Что ты делаешь сегодня вечером?", "What are you doing tonight?", "Qu'est-ce que tu fais ce soir ?",
+                ["עוֹשֶׂה", "עוֹשָׂה", "עוֹשִׂים", "עוֹשׂוֹת"],
+                ["עָשִׂיתִי", "עָשִׂיתָ", "עָשִׂית", "עָשָׂה", "עָשְׂתָה", "עָשִׂינוּ", "עֲשִׂיתֶם", "עֲשִׂיתֶן", "עָשׂוּ"],
+                ["אֶעֱשֶׂה", "תַּעֲשֶׂה", "תַּעֲשִׂי", "יַעֲשֶׂה", "תַּעֲשֶׂה", "נַעֲשֶׂה", "תַּעֲשׂוּ", "תַּעֲשׂוּ", "יַעֲשׂוּ"]],
+            ["לִרְאוֹת", "לראות", "פָּעַל (Пааль)", "ר-א-ה", "אֶת", "лиро́т", "lir'ót", "видеть, смотреть", "to see, watch", "voir, regarder", "רָאִיתִי אֶת הַהוֹדָעָה שֶׁלְּךָ.", "Я видел твоё сообщение.", "I saw your message.", "J'ai vu ton message.",
+                ["רוֹאֶה", "רוֹאָה", "רוֹאִים", "רוֹאוֹת"],
+                ["רָאִיתִי", "רָאִיתָ", "רָאִית", "רָאָה", "רָאֲתָה", "רָאִינוּ", "רְאִיתֶם", "רְאִיתֶן", "רָאוּ"],
+                ["אֶרְאֶה", "תִּרְאֶה", "תִּרְאִי", "יִרְאֶה", "תִּרְאֶה", "נִרְאֶה", "תִּרְאוּ", "תִּרְאוּ", "יִרְאוּ"]],
+            ["לִשְׁמֹעַ", "לשמוע", "פָּעַל (Пааль)", "ש-מ-ע", "אֶת", "лишмо́а", "lishmóa", "слышать, слушать", "to hear, listen", "entendre, écouter", "שָׁמַעְתָּ מָה קָרָה בַּחֲנוּת?", "Ты слышал, что случилось в магазине?", "Did you hear what happened at the store?", "Tu as entendu ce qui s'est passé au magasin ?",
+                ["שׁוֹמֵעַ", "שׁוֹמַעַת", "שׁוֹמְעִים", "שׁוֹמְעוֹת"],
+                ["שָׁמַעְתִּי", "שָׁמַעְתָּ", "שָׁמַעְתְּ", "שָׁמַע", "שָׁמְעָה", "שָׁמַעְנוּ", "שְׁמַעְתֶּם", "שְׁמַעְתֶּן", "שָׁמְעוּ"],
+                ["אֶשְׁמַע", "תִּשְׁמַע", "תִּשְׁמְעִי", "יִשְׁמַע", "תִּשְׁמַע", "נִשְׁמַע", "תִּשְׁמְעוּ", "תִּשְׁמְעוּ", "יִשְׁמְעוּ"]],
+            ["לָדַעַת", "לדעת", "פָּעַל (Пааль)", "י-ד-ע", "אֶת", "лада́ат", "ladá'at", "знать", "to know", "savoir", "אֲנִי לֹא יוֹדֵעַ אֵיפֹה הַמַּפְתֵּחַ.", "Я не знаю, где ключ.", "I don't know where the key is.", "Je ne sais pas où est la clé.",
+                ["יוֹדֵעַ", "יוֹדַעַת", "יוֹדְעִים", "יוֹדְעוֹת"],
+                ["יָדַעְתִּי", "יָדַעְתָּ", "יָדַעְתְּ", "יָדַע", "יָדְעָה", "יָדַעְנוּ", "יְדַעְתֶּם", "יְדַעְתֶּן", "יָדְעוּ"],
+                ["אֵדַע", "תֵּדַע", "תֵּדְעִי", "יֵדַע", "תֵּדַע", "נֵדַע", "תֵּדְעוּ", "תֵּדְעוּ", "יֵדְעוּ"]],
+            ["לִקְנוֹת", "לקנות", "פָּעַל (Пааль)", "ק-נ-ה", "אֶת", "ликно́т", "liknót", "покупать", "to buy", "acheter", "קָנִינוּ קָפֶה וְחָלָב בַּסּוּפֶּר.", "Мы купили кофе и молоко в супермаркете.", "We bought coffee and milk at the supermarket.", "Nous avons acheté du café et du lait au supermarché.",
+                ["קוֹנֶה", "קוֹנָה", "קוֹנִים", "קוֹנוֹת"],
+                ["קָנִיתִי", "קָנִיתָ", "קָנִית", "קָנָה", "קָנְתָה", "קָנִינוּ", "קְנִיתֶם", "קְנִיתֶן", "קָנוּ"],
+                ["אֶקְנֶה", "תִּקְנֶה", "תִּקְנִי", "יִקְנֶה", "תִּקְנֶה", "נִקְנֶה", "תִּקְנוּ", "תִּקְנוּ", "יִקְנוּ"]],
+            ["לִמְכֹּר", "למכור", "פָּעַל (Пааль)", "מ-כ-ר", "אֶת", "лимко́р", "limkór", "продавать", "to sell", "vendre", "הַחֲנוּת מוֹכֶרֶת בְּגָדִים בְּמִבְצָע.", "Магазин продаёт одежду по акции.", "The store sells clothes on sale.", "Le magasin vend des vêtements en promotion.",
+                ["מוֹכֵר", "מוֹכֶרֶת", "מוֹכְרִים", "מוֹכְרוֹת"],
+                ["מָכַרְתִּי", "מָכַרְתָּ", "מָכַרְתְּ", "מָכַר", "מָכְרָה", "מָכַרְנוּ", "מְכַרְתֶּם", "מְכַרְתֶּן", "מָכְרוּ"],
+                ["אֶמְכֹּר", "תִּמְכֹּר", "תִּמְכְּרִי", "יִמְכֹּר", "תִּמְכֹּר", "נִמְכֹּר", "תִּמְכְּרוּ", "תִּמְכְּרוּ", "יִמְכְּרוּ"]],
+            ["לִבְדֹּק", "לבדוק", "פָּעַל (Пааль)", "ב-ד-ק", "אֶת", "ливдо́к", "livdók", "проверять", "to check", "vérifier", "תִּבְדֹּק בְּבַקָּשָׁה אֶת הַמְּחִיר בַּקּוּפָּה.", "Проверь, пожалуйста, цену на кассе.", "Please check the price at the register.", "Vérifie s'il te plaît le prix à la caisse.",
+                ["בּוֹדֵק", "בּוֹדֶקֶת", "בּוֹדְקִים", "בּוֹדְקוֹת"],
+                ["בָּדַקְתִּי", "בָּדַקְתָּ", "בָּדַקְתְּ", "בָּדַק", "בָּדְקָה", "בָּדַקְנוּ", "בְּדַקְתֶּם", "בְּדַקְתֶּן", "בָּדְקוּ"],
+                ["אֶבְדֹּק", "תִּבְדֹּק", "תִּבְדְּקִי", "יִבְדֹּק", "תִּבְדֹּק", "נִבְדֹּק", "תִּבְדְּקוּ", "תִּבְדְּקוּ", "יִבְדְּקוּ"]],
+            ["לִשְׁלֹחַ", "לשלוח", "פָּעַל (Пааль)", "ש-ל-ח", "אֶת / לְ־", "лишло́ах", "lishlóach", "отправлять, посылать", "to send", "envoyer", "שָׁלַחְתִּי לְךָ אֶת הַסִּדּוּר עֲבוֹדָה.", "Я отправил тебе график работы.", "I sent you the work schedule.", "Je t'ai envoyé le planning de travail.",
+                ["שׁוֹלֵחַ", "שׁוֹלַחַת", "שׁוֹלְחִים", "שׁוֹלְחוֹת"],
+                ["שָׁלַחְתִּי", "שָׁלַחְתָּ", "שָׁלַחְתְּ", "שָׁלַח", "שָׁלְחָה", "שָׁלַחְנוּ", "שְׁלַחְתֶּם", "שְׁלַחְתֶּן", "שָׁלְחוּ"],
+                ["אֶשְׁלַח", "תִּשְׁלַח", "תִּשְׁלְחִי", "יִשְׁלַח", "תִּשְׁלַח", "נִשְׁלַח", "תִּשְׁלְחוּ", "תִּשְׁלְחוּ", "יִשְׁלְחוּ"]],
+            ["לִסְגֹּר", "לסגור", "פָּעַל (Пааль)", "ס-ג-ר", "אֶת", "лисго́р", "lisgór", "закрывать", "to close", "fermer", "אֲנַחְנוּ סוֹגְרִים אֶת הַחֲנוּת בְּתֵשַׁע.", "Мы закрываем магазин в девять.", "We close the store at nine.", "Nous fermons le magasin à neuf heures.",
+                ["סוֹגֵר", "סוֹגֶרֶת", "סוֹגְרִים", "סוֹגְרוֹת"],
+                ["סָגַרְתִּי", "סָגַרְתָּ", "סָגַרְתְּ", "סָגַר", "סָגְרָה", "סָגַרְנוּ", "סְגַרְתֶּם", "סְגַרְתֶּן", "סָגְרוּ"],
+                ["אֶסְגֹּר", "תִּסְגֹּר", "תִּסְגְּרִי", "יִסְגֹּר", "תִּסְגֹּר", "נִסְגֹּר", "תִּסְגְּרוּ", "תִּסְגְּרוּ", "יִסְגְּרוּ"]],
+            ["לִפְתֹּחַ", "לפתוח", "פָּעַל (Пааль)", "פ-ת-ח", "אֶת", "лифто́ах", "liftóach", "открывать", "to open", "ouvrir", "מָתַי פּוֹתְחִים אֶת הַקַּנְיוֹן?", "Когда открывают торговый центр?", "When do they open the mall?", "Quand ouvre-t-on le centre commercial ?",
+                ["פּוֹתֵחַ", "פּוֹתַחַת", "פּוֹתְחִים", "פּוֹתְחוֹת"],
+                ["פָּתַחְתִּי", "פָּתַחְתָּ", "פָּתַחְתְּ", "פָּתַח", "פָּתְחָה", "פָּתַחְנוּ", "פְּתַחְתֶּם", "פְּתַחְתֶּן", "פָּתְחוּ"],
+                ["אֶפְתַּח", "תִּפְתַּח", "תִּפְתְּחִי", "יִפְתַּח", "תִּפְתַּח", "נִפְתַּח", "תִּפְתְּחוּ", "תִּפְתְּחוּ", "יִפְתְּחוּ"]],
+            ["לְדַבֵּר", "לדבר", "פִּעֵל (Пиэль)", "ד-ב-ר", "עִם / עַל", "ледабе́р", "ledabér", "говорить, разговаривать", "to speak, talk", "parler", "אֲנִי מְדַבֵּר עִבְרִית קְצָת יוֹתֵר טוֹב.", "Я говорю на иврите немного лучше.", "I speak Hebrew a little better.", "Je parle hébreu un peu mieux.",
+                ["מְדַבֵּר", "מְדַבֶּרֶת", "מְדַבְּרִים", "מְדַבְּרוֹת"],
+                ["דִּבַּרְתִּי", "דִּבַּרְתָּ", "דִּבַּרְתְּ", "דִּבֵּר", "דִּבְּרָה", "דִּבַּרְנוּ", "דִּבַּרְתֶּם", "דִּבַּרְתֶּן", "דִּבְּרוּ"],
+                ["אֲדַבֵּר", "תְּדַבֵּר", "תְּדַבְּרִי", "יְדַבֵּר", "תְּדַבֵּר", "נְדַבֵּר", "תְּדַבְּרוּ", "תְּדַבְּרוּ", "יְדַבְּרוּ"]],
+            ["לְשַׁלֵּם", "לשלם", "פִּעֵל (Пиэль)", "ש-ל-ם", "עַל / לְ־", "лешале́м", "leshalém", "платить, оплачивать", "to pay", "payer", "אֶפְשָׁר לְשַׁלֵּם בְּאַפְּל פֵּיי?", "Можно оплатить через Apple Pay?", "Can I pay with Apple Pay?", "Peut-on payer avec Apple Pay ?",
+                ["מְשַׁלֵּם", "מְשַׁלֶּמֶת", "מְשַׁלְּמִים", "מְשַׁלְּמוֹת"],
+                ["שִׁלַּמְתִּי", "שִׁלַּמְתָּ", "שִׁלַּמְתְּ", "שִׁלֵּם", "שִׁלְּמָה", "שִׁלַּמְנוּ", "שִׁלַּמְתֶּם", "שִׁלַּמְתֶּן", "שִׁלְּמוּ"],
+                ["אֲשַׁלֵּם", "תְּשַׁלֵּם", "תְּשַׁלְּמִי", "יְשַׁלֵּם", "תְּשַׁלֵּם", "נְשַׁלֵּם", "תְּשַׁלְּמוּ", "תְּשַׁלְּמוּ", "יְשַׁלְּמוּ"]],
+            ["לְסַדֵּר", "לסדר", "פִּעֵל (Пиэль)", "ס-ד-ר", "אֶת", "лесаде́р", "lesadér", "убирать, приводить в порядок", "to organize, tidy up", "ranger, organiser", "צָרִיךְ לְסַדֵּר אֶת הַמַּדָּפִים לִפְנֵי הַסְּגִירָה.", "Нужно разложить полки перед закрытием.", "We need to tidy the shelves before closing.", "Il faut ranger les rayons avant la fermeture.",
+                ["מְסַדֵּר", "מְסַדֶּרֶת", "מְסַדְּרִים", "מְסַדְּרוֹת"],
+                ["סִדַּרְתִּי", "סִדַּרְתָּ", "סִדַּרְתְּ", "סִדֵּר", "סִדְּרָה", "סִדַּרְנוּ", "סִדַּרְתֶּם", "סִדַּרְתֶּן", "סִדְּרוּ"],
+                ["אֲסַדֵּר", "תְּסַדֵּר", "תְּסַדְּרִי", "יְסַדֵּר", "תְּסַדֵּר", "נְסַדֵּר", "תְּסַדְּרוּ", "תְּסַדְּרוּ", "יְסַדְּרוּ"]],
+            ["לְחַפֵּשׂ", "לחפש", "פִּעֵל (Пиэль)", "ח-פ-ש", "אֶת", "лехапе́с", "lechapés", "искать", "to look for, search", "chercher", "אֲנִי מְחַפֵּשׂ מִידָה לָארְג׳ בַּמַּחְסָן.", "Я ищу размер L на складе.", "I'm looking for size L in the stockroom.", "Je cherche la taille L dans la réserve.",
+                ["מְחַפֵּשׂ", "מְחַפֶּשֶׂת", "מְחַפְּשִׂים", "מְחַפְּשׂוֹת"],
+                ["חִפַּשְׂתִּי", "חִפַּשְׂתָּ", "חִפַּשְׂתְּ", "חִפֵּשׂ", "חִפְּשָׂה", "חִפַּשְׂנוּ", "חִפַּשְׂתֶּם", "חִפַּשְׂתֶּן", "חִפְּשׂוּ"],
+                ["אֲחַפֵּשׂ", "תְּחַפֵּשׂ", "תְּחַפְּשִׂי", "יְחַפֵּשׂ", "תְּחַפֵּשׂ", "נְחַפֵּשׂ", "תְּחַפְּשׂוּ", "תְּחַפְּשׂוּ", "יְחַפְּשׂוּ"]],
+            ["לְקַבֵּל", "לקבל", "פִּעֵל (Пиэль)", "ק-ב-ל", "אֶת", "лекабе́ль", "lekabél", "получать, принимать", "to receive, accept", "recevoir, accepter", "קִבַּלְנוּ סְחוֹרָה חֲדָשָׁה הַיּוֹם בַּבֹּקֶר.", "Мы получили новый товар сегодня утром.", "We received new merchandise this morning.", "Nous avons reçu de la nouvelle marchandise ce matin.",
+                ["מְקַבֵּל", "מְקַבֶּלֶת", "מְקַבְּלִים", "מְקַבְּלוֹת"],
+                ["קִבַּלְתִּי", "קִבַּלְתָּ", "קִבַּלְתְּ", "קִבֵּל", "קִבְּלָה", "קִבַּלְנוּ", "קִבַּלְתֶּם", "קִבַּלְתֶּן", "קִבְּלוּ"],
+                ["אֲקַבֵּל", "תְּקַבֵּל", "תְּקַבְּלִי", "יְקַבֵּל", "תְּקַבֵּל", "נְקַבֵּל", "תְּקַבְּלוּ", "תְּקַבְּלוּ", "יְקַבְּלוּ"]],
+            ["לְחַכּוֹת", "לחכות", "פִּעֵל (Пиэль)", "ח-כ-ה", "לְ־", "лехако́т", "lechakót", "ждать", "to wait", "attendre", "אֲנִי מְחַכֶּה לָאוֹטוֹבּוּס כְּבָר עֶשֶׂר דַּקּוֹת.", "Я жду автобус уже десять минут.", "I've been waiting for the bus for ten minutes.", "J'attends le bus depuis dix minutes.",
+                ["מְחַכֶּה", "מְחַכָּה", "מְחַכִּים", "מְחַכּוֹת"],
+                ["חִכִּיתִי", "חִכִּיתָ", "חִכִּית", "חִכָּה", "חִכְּתָה", "חִכִּינוּ", "חִכִּיתֶם", "חִכִּיתֶן", "חִכּוּ"],
+                ["אֲחַכֶּה", "תְּחַכֶּה", "תְּחַכִּי", "יְחַכֶּה", "תְּחַכֶּה", "נְחַכֶּה", "תְּחַכּוּ", "תְּחַכּוּ", "יְחַכּוּ"]],
+            ["לְנַסּוֹת", "לנסות", "פִּעֵל (Пиэль)", "נ-ס-ה", "אֶת", "ленасо́т", "lenasót", "пробовать, пытаться", "to try", "essayer", "תְּנַסֶּה לְהַדְלִיק אֶת זֶה שׁוּב.", "Попробуй включить это снова.", "Try turning it on again.", "Essaie de le rallumer.",
+                ["מְנַסֶּה", "מְנַסָּה", "מְנַסִּים", "מְנַסּוֹת"],
+                ["נִסִּיתִי", "נִסִּיתָ", "נִסִּית", "נִסָּה", "נִסְּתָה", "נִסִּינוּ", "נִסִּיתֶם", "נִסִּיתֶן", "נִסּוּ"],
+                ["אֲנַסֶּה", "תְּנַסֶּה", "תְּנַסִּי", "יְנַסֶּה", "תְּנַסֶּה", "נְנַסֶּה", "תְּנַסּוּ", "תְּנַסּוּ", "יְנַסּוּ"]],
+            ["לְהַשְׁפִּיעַ", "להשפיע", "הִפְעִיל (hифиль)", "ש-פ-ע", "עַל", "легашпи́а", "lehashpía", "влиять, воздействовать", "to influence, affect", "influencer", "מֶזֶג הָאֲוִיר מַשְׁפִּיעַ עַל מַצַּב הָרוּחַ.", "Погода влияет на настроение.", "The weather affects the mood.", "La météo influence l'humeur.",
+                ["מַשְׁפִּיעַ", "מַשְׁפִּיעָה", "מַשְׁפִּיעִים", "מַשְׁפִּיעוֹת"],
+                ["הִשְׁפַּעְתִּי", "הִשְׁפַּעְתָּ", "הִשְׁפַּעְתְּ", "הִשְׁפִּיעַ", "הִשְׁפִּיעָה", "הִשְׁפַּעְנוּ", "הִשְׁפַּעְתֶּם", "הִשְׁפַּעְתֶּן", "הִשְׁפִּיעוּ"],
+                ["אַשְׁפִּיעַ", "תַּשְׁפִּיעַ", "תַּשְׁפִּיעִי", "יַשְׁפִּיעַ", "תַּשְׁפִּיעַ", "נַשְׁפִּיעַ", "תַּשְׁפִּיעוּ", "תַּשְׁפִּיעוּ", "יַשְׁפִּיעוּ"]],
+            ["לְהָבִין", "להבין", "הִפְעִיל (hифиль)", "ב-י-ן", "אֶת", "легави́н", "lehavín", "понимать", "to understand", "comprendre", "הֵבַנְתִּי הַכֹּל, תּוֹדָה רַבָּה!", "Я всё понял, большое спасибо!", "I understood everything, thank you very much!", "J'ai tout compris, merci beaucoup !",
+                ["מֵבִין", "מֵבִינָה", "מְבִינִים", "מְבִינוֹת"],
+                ["הֵבַנְתִּי", "הֵבַנְתָּ", "הֵבַנְתְּ", "הֵבִין", "הֵבִינָה", "הֵבַנּוּ", "הֲבַנְתֶּם", "הֲבַנְתֶּן", "הֵבִינוּ"],
+                ["אָבִין", "תָּבִין", "תָּבִינִי", "יָבִין", "תָּבִין", "נָבִין", "תָּבִינוּ", "תָּבִינוּ", "יָבִינוּ"]],
+            ["לְהַגִּיעַ", "להגיע", "הִפְעִיל (hифиль)", "נ-ג-ע", "לְ־", "легаги́а", "lehagía", "прибывать, добираться", "to arrive, reach", "arriver", "הִגַּעְתִּי לַמִּכְלָלָה בִּזְמַן.", "Я добрался в колледж вовремя.", "I arrived at the college on time.", "Je suis arrivé au collège à l'heure.",
+                ["מַגִּיעַ", "מַגִּיעָה", "מַגִּיעִים", "מַגִּיעוֹת"],
+                ["הִגַּעְתִּי", "הִגַּעְתָּ", "הִגַּעְתְּ", "הִגִּיעַ", "הִגִּיעָה", "הִגַּעְנוּ", "הִגַּעְתֶּם", "הִגַּעְתֶּן", "הִגִּיעוּ"],
+                ["אַגִּיעַ", "תַּגִּיעַ", "תַּגִּיעִי", "יַגִּיעַ", "תַּגִּיעַ", "נַגִּיעַ", "תַּגִּיעוּ", "תַּגִּיעוּ", "יַגִּיעוּ"]],
+            ["לְהַזְמִין", "להזמין", "הִפְעִיל (hифиль)", "ז-מ-ן", "אֶת", "легазми́н", "lehazmín", "заказывать, приглашать", "to order, invite", "commander, inviter", "הִזְמַנְתִּי מוֹנִית בְּיָאנְגוֹ.", "Я заказал такси в Yango.", "I ordered a taxi on Yango.", "J'ai commandé un taxi sur Yango.",
+                ["מַזְמִין", "מַזְמִינָה", "מַזְמִינִים", "מַזְמִינוֹת"],
+                ["הִזְמַנְתִּי", "הִזְמַנְתָּ", "הִזְמַנְתְּ", "הִזְמִין", "הִזְמִינָה", "הִזְמַנּוּ", "הִזְמַנְתֶּם", "הִזְמַנְתֶּן", "הִזְמִינוּ"],
+                ["אַזְמִין", "תַּזְמִין", "תַּזְמִינִי", "יַזְמִין", "תַּזְמִין", "נַזְמִין", "תַּזְמִינוּ", "תַּזְמִינוּ", "יַזְמִינוּ"]],
+            ["לְהַסְפִּיק", "להספיק", "הִפְעִיל (hифиль)", "ס-פ-ק", "לְ־", "легаспи́к", "lehaspík", "успевать, хватать", "to make it in time, be enough", "avoir le temps, suffire", "לֹא הִסְפַּקְתִּי לֶאֱכֹל צָהֳרַיִם.", "Я не успел пообедать.", "I didn't have time to eat lunch.", "Je n'ai pas eu le temps de déjeuner.",
+                ["מַסְפִּיק", "מַסְפִּיקָה", "מַסְפִּיקִים", "מַסְפִּיקוֹת"],
+                ["הִסְפַּקְתִּי", "הִסְפַּקְתָּ", "הִסְפַּקְתְּ", "הִסְפִּיק", "הִסְפִּיקָה", "הִסְפַּקְנוּ", "הִסְפַּקְתֶּם", "הִסְפַּקְתֶּן", "הִסְפִּיקוּ"],
+                ["אַסְפִּיק", "תַּסְפִּיק", "תַּסְפִּיקִי", "יַסְפִּיק", "תַּסְפִּיק", "נַסְפִּיק", "תַּסְפִּיקוּ", "תַּסְפִּיקוּ", "יַסְפִּיקוּ"]],
+            ["לְהַחְלִיף", "להחליף", "הִפְעִיל (hифиль)", "ח-ל-פ", "אֶת", "легахли́ф", "lehachlíf", "менять, обменивать", "to change, exchange", "changer, échanger", "הַלָּקוֹחַ רוֹצֶה לְהַחְלִיף אֶת הַחוּלְצָה.", "Покупатель хочет обменять футболку.", "The customer wants to exchange the shirt.", "Le client veut échanger le t-shirt.",
+                ["מַחְלִיף", "מַחְלִיפָה", "מַחְלִיפִים", "מַחְלִיפוֹת"],
+                ["הֶחֱלַפְתִּי", "הֶחֱלַפְתָּ", "הֶחֱלַפְתְּ", "הֶחֱלִיף", "הֶחֱלִיפָה", "הֶחֱלַפְנוּ", "הֶחֱלַפְתֶּם", "הֶחֱלַפְתֶּן", "הֶחֱלִיפוּ"],
+                ["אַחְלִיף", "תַּחְלִיף", "תַּחְלִיפִי", "יַחְלִיף", "תַּחְלִיף", "נַחְלִיף", "תַּחְלִיפוּ", "תַּחְלִיפוּ", "יַחְלִיפוּ"]],
+            ["לְהִתְקַשֵּׁר", "להתקשר", "הִתְפַּעֵל (hитпаэль)", "ק-ש-ר", "לְ־ / אֶל", "легиткаше́р", "lehitkashér", "звонить по телефону", "to call (phone)", "appeler au téléphone", "אֶתְקַשֵּׁר אֵלֶיךָ אַחֲרֵי הַמִּשְׁמֶרֶת.", "Я позвоню тебе после смены.", "I'll call you after the shift.", "Je t'appellerai après mon service.",
+                ["מִתְקַשֵּׁר", "מִתְקַשֶּׁרֶת", "מִתְקַשְּׁרִים", "מִתְקַשְּׁרוֹת"],
+                ["הִתְקַשַּׁרְתִּי", "הִתְקַשַּׁרְתָּ", "הִתְקַשַּׁרְתְּ", "הִתְקַשֵּׁר", "הִתְקַשְּׁרָה", "הִתְקַשַּׁרְנוּ", "הִתְקַשַּׁרְתֶּם", "הִתְקַשַּׁרְתֶּן", "הִתְקַשְּׁרוּ"],
+                ["אֶתְקַשֵּׁר", "תִּתְקַשֵּׁר", "תִּתְקַשְּׁרִי", "יִתְקַשֵּׁר", "תִּתְקַשֵּׁר", "נִתְקַשֵּׁר", "תִּתְקַשְּׁרוּ", "תִּתְקַשְּׁרוּ", "יִתְקַשְּׁרוּ"]],
+            ["לְהִסְתַּדֵּר", "להסתדר", "הִתְפַּעֵל (hитпаэль)", "ס-ד-ר", "עִם", "легистаде́р", "lehistadér", "устроиться, справиться, поладить", "to manage, work out", "se débrouiller, s'arranger", "אַל תִּדְאַג, הַכֹּל יִסְתַּדֵּר!", "Не переживай, всё устроится!", "Don't worry, everything will work out!", "Ne t'inquiète pas, tout va s'arranger !",
+                ["מִסְתַּדֵּר", "מִסְתַּדֶּרֶת", "מִסְתַּדְּרִים", "מִסְתַּדְּרוֹת"],
+                ["הִסְתַּדַּרְתִּי", "הִסְתַּדַּרְתָּ", "הִסְתַּדַּרְתְּ", "הִסְתַּדֵּר", "הִסְתַּדְּרָה", "הִסְתַּדַּרְנוּ", "הִסְתַּדַּרְתֶּם", "הִסְתַּדַּרְתֶּן", "הִסְתַּדְּרוּ"],
+                ["אֶסְתַּדֵּר", "תִּסְתַּדֵּר", "תִּסְתַּדְּרִי", "יִסְתַּדֵּר", "תִּסְתַּדֵּר", "נִסְתַּדֵּר", "תִּסְתַּדְּרוּ", "תִּסְתַּדְּרוּ", "יִסְתַּדְּרוּ"]],
+            ["לְהִשְׁתַּמֵּשׁ", "להשתמש", "הִתְפַּעֵל (hитпаэль)", "ש-מ-ש", "בְּ־", "легиштаме́ш", "lehishtamésh", "использовать, пользоваться", "to use", "utiliser", "אֲנִי מִשְׁתַּמֵּשׁ בָּאֲפְּלִיקַצְיָה כָּל יוֹם.", "Я пользуюсь приложением каждый день.", "I use the app every day.", "J'utilise l'application tous les jours.",
+                ["מִשְׁתַּמֵּשׁ", "מִשְׁתַּמֶּשֶׁת", "מִשְׁתַּמְּשִׁים", "מִשְׁתַּמְּשׁוֹת"],
+                ["הִשְׁתַּמַּשְׁתִּי", "הִשְׁתַּמַּשְׁתָּ", "הִשְׁתַּמַּשְׁתְּ", "הִשְׁתַּמֵּשׁ", "הִשְׁתַּמְּשָׁה", "הִשְׁתַּמַּשְׁנוּ", "הִשְׁתַּמַּשְׁתֶּם", "הִשְׁתַּמַּשְׁתֶּן", "הִשְׁתַּמְּשׁוּ"],
+                ["אֶשְׁתַּמֵּשׁ", "תִּשְׁתַּמֵּשׁ", "תִּשְׁתַּמְּשִׁי", "יִשְׁתַּמֵּשׁ", "תִּשְׁתַּמֵּשׁ", "נִשְׁתַּמֵּשׁ", "תִּשְׁתַּמְּשׁוּ", "תִּשְׁתַּמְּשׁוּ", "יִשְׁתַּמְּשׁוּ"]],
+            ["לְהִתְקַדֵּם", "להתקדם", "הִתְפַּעֵל (hитпаэль)", "ק-ד-ם", "בְּ־", "легиткаде́м", "lehitkadém", "продвигаться, прогрессировать", "to progress, move forward", "progresser, avancer", "אַתָּה מִתְקַדֵּם מַהֵר בָּאוּלְפָּן!", "Ты быстро прогрессируешь в ульпане!", "You are progressing fast in ulpan!", "Tu progresses vite à l'oulpan !",
+                ["מִתְקַדֵּם", "מִתְקַדֶּמֶת", "מִתְקַדְּמִים", "מִתְקַדְּמוֹת"],
+                ["הִתְקַדַּמְתִּי", "הִתְקַדַּמְתָּ", "הִתְקַדַּמְתְּ", "הִתְקַדֵּם", "הִתְקַדְּמָה", "הִתְקַדַּמְנוּ", "הִתְקַדַּמְתֶּם", "הִתְקַדַּמְתֶּן", "הִתְקַדְּמוּ"],
+                ["אֶתְקַדֵּם", "תִּתְקַדֵּם", "תִּתְקַדְּמִי", "יִתְקַדֵּם", "תִּתְקַדֵּם", "נִתְקַדֵּם", "תִּתְקַדְּמוּ", "תִּתְקַדְּמוּ", "יִתְקַדְּמוּ"]],
+            ["לְהִכָּנֵס", "להיכנס", "נִפְעַל (Нифаль)", "כ-נ-ס", "לְ־", "легикане́с", "lehikanés", "входить, заходить", "to enter, come in", "entrer", "תִּכָּנֵס בְּבַקָּשָׁה, פָּתוּחַ!", "Заходи, пожалуйста, открыто!", "Come in please, it's open!", "Entrez s'il vous plaît, c'est ouvert !",
+                ["נִכְנָס", "נִכְנֶסֶת", "נִכְנָסִים", "נִכְנָסוֹת"],
+                ["נִכְנַסְתִּי", "נִכְנַסְתָּ", "נִכְנַסְתְּ", "נִכְנַס", "נִכְנְסָה", "נִכְנַסְנוּ", "נִכְנַסְתֶּם", "נִכְנַסְתֶּן", "נִכְנְסוּ"],
+                ["אֶכָּנֵס", "תִּכָּנֵס", "תִּכָּנְסִי", "יִכָּנֵס", "תִּכָּנֵס", "נִכָּנֵס", "תִּכָּנְסוּ", "תִּכָּנְסוּ", "יִכָּנְסוּ"]],
+            ["לְהִשָּׁאֵר", "להישאר", "נִפְעַל (Нифаль)", "ש-א-ר", "בְּ־", "легишаэ́р", "lehisha'ér", "оставаться", "to stay, remain", "rester", "אֲנִי נִשְׁאָר בַּבַּיִת הַיּוֹם בָּעֶרֶב.", "Я остаюсь дома сегодня вечером.", "I am staying home tonight.", "Je reste à la maison ce soir.",
+                ["נִשְׁאָר", "נִשְׁאֶרֶת", "נִשְׁאָרִים", "נִשְׁאָרוֹת"],
+                ["נִשְׁאַרְתִּי", "נִשְׁאַרְתָּ", "נִשְׁאַרְתְּ", "נִשְׁאַר", "נִשְׁאֲרָה", "נִשְׁאַרְנוּ", "נִשְׁאַרְתֶּם", "נִשְׁאַרְתֶּן", "נִשְׁאֲרוּ"],
+                ["אֶשָּׁאֵר", "תִּשָּׁאֵר", "תִּשָּׁאֲרִי", "יִשָּׁאֵר", "תִּשָּׁאֵר", "נִשָּׁאֵר", "תִּשָּׁאֲרוּ", "תִּשָּׁאֲרוּ", "יִשָּׁאֲרוּ"]],
+            ["לְהִפָּגֵשׁ", "להיפגש", "נִפְעַל (Нифаль)", "פ-ג-ש", "עִם", "легипаге́ш", "lehipagésh", "встречаться", "to meet up", "se rencontrer", "נִפָּגֵשׁ מָחָר לִפְנֵי הַשִּׁעוּר.", "Встретимся завтра перед уроком.", "We'll meet tomorrow before class.", "On se retrouve demain avant le cours.",
+                ["נִפְגָּשׁ", "נִפְגֶּשֶׁת", "נִפְגָּשִׁים", "נִפְגָּשׁוֹת"],
+                ["נִפְגַּשְׁתִּי", "נִפְגַּשְׁתָּ", "נִפְגַּשְׁתְּ", "נִפְגַּשׁ", "נִפְגְּשָׁה", "נִפְגַּשְׁנוּ", "נִפְגַּשְׁתֶּם", "נִפְגַּשְׁתֶּן", "נִפְגְּשׁוּ"],
+                ["אֶפָּגֵשׁ", "תִּפָּגֵשׁ", "תִּפָּגְשִׁי", "יִפָּגֵשׁ", "תִּפָּגֵשׁ", "נִפָּגֵשׁ", "תִּפָּגְשׁוּ", "תִּפָּגְשׁוּ", "יִפָּגְשׁוּ"]]
+        ];
+
+        // =========================================================================
+        // ОСТАЛЬНЫЕ 175 КАРТОЧЕК: РАБОТА/ЧАТ (35) + СЛЕНГ (36) + БЫТ (36) + МЕСТОИМЕНИЯ (68)
+        // Формат: [cat, he, clean, tr_ru, tr_en, ru, en, fr, ex_he, ex_ru, ex_en, ex_fr]
+        // =========================================================================
+        const WORDS_RAW = [
+            // WORK (35)
+            ["work", "מִשְׁמֶרֶת", "משמרת", "мишме́рет", "mishméret", "смена (рабочая)", "work shift", "quart de travail", "יֵשׁ לִי מִשְׁמֶרֶת עֶרֶב הַיּוֹם.", "У меня сегодня вечерняя смена.", "I have an evening shift today.", "J'ai un service du soir aujourd'hui."],
+            ["work", "סִדּוּר עֲבוֹדָה", "סידור עבודה", "сиду́р авода́", "sidúr avodá", "график смен", "work schedule", "planning de travail", "שָׁלַחְתִּי אֶת סִדּוּר הָעֲבוֹדָה לַקְּבוּצָה.", "Я отправил график смен в группу.", "I sent the work schedule to the group.", "J'ai envoyé le planning au groupe."],
+            ["work", "מְנַהֵל", "מנהל", "менаге́ль", "menahél", "менеджер, управляющий", "manager", "responsable, gérant", "הַמְּנַהֵל נִמְצָא בַּמִּשְׂרָד.", "Менеджер находится в офисе.", "The manager is in the office.", "Le responsable est au bureau."],
+            ["work", "מַחְסָן", "מחсан", "махса́н", "machsán", "склад, подсобка", "stockroom, warehouse", "réserve, entrepôt", "הַסְּחוֹרָה הַחֲדָשָׁה בַּמַּחְסָן.", "Новый товар на складе.", "The new merchandise is in the stockroom.", "La nouvelle marchandise est en réserve."],
+            ["work", "קוּפָּה", "קופה", "купа́", "kupá", "касса", "cash register, checkout", "caisse", "יֵשׁ תּוֹר אָרֹךְ בַּקּוּפָּה.", "На кассе длинная очередь.", "There is a long line at the checkout.", "Il y a une longue file à la caisse."],
+            ["work", "לָקוֹחַ", "לקוח", "лако́ах", "lakóach", "покупатель, клиент", "customer, client", "client", "הַלָּקוֹחַ מְחַפֵּשׂ מִידָה אַחֶרֶת.", "Покупатель ищет другой размер.", "The customer is looking for another size.", "Le client cherche une autre taille."],
+            ["work", "חֶשְׁבּוֹנִית", "חשבונית", "хешбони́т", "cheshbonít", "чек, квитанция", "receipt, invoice", "ticket de caisse, facture", "אַתָּה צָרִיךְ חֶשְׁבּוֹנִית?", "Тебе нужен чек?", "Do you need a receipt?", "Avez-vous besoin d'un reçu ?"],
+            ["work", "הַחְלָפָה", "החלפה", "хахлафа́", "hachlafá", "обмен товара", "exchange", "échange", "הַחְלָפָה עַד אַרְבָּעָה עָשָׂר יוֹם.", "Обмен в течение 14 дней.", "Exchange within 14 days.", "Échange sous 14 jours."],
+            ["work", "זִכּוּי", "זיכוי", "зику́й", "zikúy", "ваучер на возврат денег", "store credit", "avoir en magasin", "אֶפְשָׁר לְקַבֵּל זִכּוּי לַחֲנוּת.", "Можно получить ваучер (зикуй) в магазин.", "You can get store credit.", "Vous pouvez obtenir un avoir."],
+            ["work", "מִבְצָע", "מבצע", "мивца́", "mivtsá", "акция, скидка", "sale, promotion", "promotion, solde", "יֵשׁ מִבְצָע שְׁנַיִם בְּמֵאָה.", "Есть акция: две вещи за сто шекелей.", "There's a two-for-100 promo.", "Il y a une promo deux pour cent."],
+            ["work", "הֲנָחָה", "הנחה", "ханаха́", "hanachá", "скидка", "discount", "réduction, remise", "יֵשׁ הֲנָחַת מוֹעֲדוֹן לַחֲבֵרִים.", "Есть клубная скидка для участников.", "There is a club discount for members.", "Il y a une remise club pour les membres."],
+            ["work", "תָּג מְחִיר", "תג מחיר", "таг мехи́р", "tag mechír", "ценник", "price tag", "étiquette de prix", "חָסֵר תָּג מְחִיר עַל הַמִּכְנָסַיִם.", "На брюках отсутствует ценник.", "The price tag is missing on the pants.", "Il manque l'étiquette de prix sur le pantalon."],
+            ["work", "בַּרְקוֹד", "ברקוד", "барко́д", "barkód", "штрихкод", "barcode", "code-barres", "תִּסְרֹק אֶת הַבַּרְקוֹד בְּבַקָּשָׁה.", "Отсканируй штрихкод, пожалуйста.", "Scan the barcode, please.", "Scanne le code-barres s'il te plaît."],
+            ["work", "מְלַאי", "מלאי", "млай", "mlay", "остаток товара, наличие", "inventory, stock", "stock", "אֵין אֶת הַמִּידָה הַזֹּאת בַּמְּלַאי.", "Этого размера нет в наличии.", "This size is out of stock.", "Cette taille n'est plus en stock."],
+            ["work", "תָּא מְדִידָה", "תא מדידה", "та медида́", "ta medidá", "примерочная", "fitting room", "cabine d'essayage", "תָּאֵי הַמְּדִידָה בַּצַּד שְׂמֹאל.", "Примерочные с левой стороны.", "The fitting rooms are on the left.", "Les cabines d'essayage sont à gauche."],
+            ["work", "פְּתִיחָה", "פתיחה", "птиха́", "ptichá", "открытие смены / магазина", "opening shift", "ouverture", "מִי עוֹשֶׂה פְּתִיחָה מָחָר בַּבֹּקֶר?", "Кто завтра утром на открытии?", "Who is doing the opening shift tomorrow morning?", "Qui fait l'ouverture demain matin ?"],
+            ["work", "סְגִירָה", "סגירה", "сгира́", "sgirá", "закрытие смены / магазина", "closing shift", "fermeture", "אֲנִי בַּסְּגִירָה עַד עֶשֶׂר.", "Я на закрытии до десяти.", "I'm on the closing shift until ten.", "Je fais la fermeture jusqu'à dix heures."],
+            ["work", "הַפְסָקָה", "הפסקה", "хафсака́", "hafsaká", "перерыв", "break", "pause", "יָצָאתִי לְהַפְסָקָה שֶׁל עֶשְׂרִים דַּקּוֹת.", "Я вышел на перерыв на 20 минут.", "I went on a twenty-minute break.", "Je suis parti en pause pour vingt minutes."],
+            ["work", "מַשְׂכֹּרֶת", "משכורת", "маско́рет", "maskóret", "зарплата", "salary, paycheck", "salaire", "הַמַּשְׂכֹּרֶת נִכְנֶסֶת בָּעֲשִׂירִי לַחֹדֶשׁ.", "Зарплата приходит десятого числа.", "The salary arrives on the tenth of the month.", "Le salaire tombe le dix du mois."],
+            ["work", "תְּלוּשׁ מַשְׂכֹּרֶת", "תלוש משכורת", "тлуш маско́рет", "tlush maskóret", "расчётный лист (тлуш)", "payslip", "fiche de paie", "קִבַּלְתִּי אֶת תְּלוּשׁ הַמַּשְׂכֹּרֶת בַּמֵּייל.", "Я получил расчётный лист на почту.", "I received the payslip by email.", "J'ai reçu ma fiche de paie par e-mail."],
+            ["work", "שָׁעוֹת נוֹסָפוֹת", "שעות נוספות", "шао́т носафо́т", "sha'ót nosafót", "переработка, сверхурочные", "overtime", "heures supplémentaires", "נִשְׁאַרְתִּי שְׁעָתַיִם נוֹסָפוֹת אֶתְמוֹל.", "Я остался на два часа переработки вчера.", "I stayed two hours overtime yesterday.", "J'ai fait deux heures supplémentaires hier."],
+            ["work", "חוֹפֶשׁ", "חופש", "хо́феш", "chófesh", "отпуск, выходной", "day off, vacation", "congé, vacances", "יֵשׁ לִי יוֹם חוֹפֶשׁ בְּיוֹם רְבִיעִי.", "У меня выходной в среду.", "I have a day off on Wednesday.", "J'ai un jour de congé mercredi."],
+            ["work", "אִישׁוּר מַחֲלָה", "אישור מחלה", "ишу́р махала́", "ishúr machalá", "больничный лист", "sick note", "arrêt maladie", "שָׁלַחְתִּי אִישׁוּר מַחֲלָה לַמְּנַהֵל.", "Я отправил больничный менеджеру.", "I sent a sick note to the manager.", "J'ai envoyé un arrêt maladie au responsable."],
+            ["work", "הַזְמָנָה", "הזמנה", "хазмана́", "hazmaná", "заказ", "order", "commande", "הַהַזְמָנָה מוּכָנָה לְאִסּוּף.", "Заказ готов к выдаче.", "The order is ready for pickup.", "La commande est prête pour le retrait."],
+            ["work", "מִשְׁלוֹחַ", "משלוח", "мишло́ах", "mishlóach", "доставка", "delivery", "livraison", "הַמִּשְׁלוֹחַ יַגִּיעַ מָחָר.", "Доставка приедет завтра.", "The delivery will arrive tomorrow.", "La livraison arrivera demain."],
+            ["work", "אֲרִיזָה", "אריזה", "ариза́", "arizá", "упаковка", "packaging", "emballage", "לִפְתֹּחַ אֶת הָאֲרִיזָה בִּזְהִירוּת.", "Открывать упаковку осторожно.", "Open the packaging carefully.", "Ouvrir l'emballage avec précaution."],
+            ["work", "סְחוֹרָה", "סחורה", "схора́", "schorá", "товар", "merchandise, goods", "marchandise", "הִגִּיעוּ אַרְגָּזִים עִם סְחוֹרָה חֲדָשָׁה.", "Приехали коробки с новым товаром.", "Boxes with new merchandise arrived.", "Des cartons de nouvelle marchandise sont arrivés."],
+            ["work", "אַרְגָּז", "ארגז", "арга́з", "argáz", "коробка, ящик", "box, crate", "carton, caisse", "תָּשִׂים אֶת הָאַרְגָּזִים בַּפִּנָּה.", "Поставь коробки в угол.", "Put the boxes in the corner.", "Mets les cartons dans le coin."],
+            ["work", "מַדָּף", "מדף", "мада́ф", "madáf", "полка", "shelf", "étagère, rayon", "הַמַּדָּף הָעֶלְיוֹן רֵיק.", "Верхняя полка пустая.", "The top shelf is empty.", "L'étagère du haut est vide."],
+            ["work", "קֻלָּב", "קולב", "кула́в", "kuláv", "вешалка", "hanger", "cintre", "תִּתְלֶה אֶת הַמְּעִיל עַל קֻלָּב.", "Повесь куртку на вешалку.", "Hang the jacket on a hanger.", "Accroche la veste sur un cintre."],
+            ["work", "כַּרְטִיס אַשְׁרַאי", "כרטיס אשראי", "карти́с ашра́й", "kartís ashráy", "кредитная карта", "credit card", "carte bancaire", "אֵין קְלִיטָה לְכַרְטִיס הָאַשְׁרַאי.", "Нет связи для кредитной карты.", "No signal for the credit card terminal.", "Pas de réseau pour la carte bancaire."],
+            ["work", "מְזֻמָּן", "מזומן", "мезума́н", "mezumán", "наличные", "cash", "espèces", "אֲנִי מְשַׁלֵּם בִּמְזֻמָּן.", "Я плачу наличными.", "I am paying in cash.", "Je paie en espèces."],
+            ["work", "עֹדֶף", "עודף", "о́деф", "ódef", "сдача", "change (money)", "monnaie rendue", "הִנֵּה הָעֹדֶף שֶׁלְּךָ, עֶשְׂרִים שֶׁקֶל.", "Вот твоя сдача, двадцать шекелей.", "Here is your change, twenty shekels.", "Voici ta monnaie, vingt shekels."],
+            ["work", "דָּחוּף", "דחוף", "даху́ф", "dachúf", "срочно", "urgent", "urgent", "צָרִיךְ לְטַפֵּל בָּזֶה דָּחוּף.", "Нужно заняться этим срочно.", "We need to handle this urgently.", "Il faut traiter cela d'urgence."],
+            ["work", "מְעֻדְכָּן", "מעודכן", "меудка́н", "me'udkán", "в курсе, обновлённый", "updated, in the loop", "à jour, au courant", "תּוֹדָה, אֲנִי מְעֻדְכָּן.", "Спасибо, я в курсе.", "Thanks, I'm updated.", "Merci, je suis au courant."],
+
+            // SLANG (36)
+            ["slang", "סַבָּבָה", "סבבה", "саба́ба", "sabába", "отлично, супер, ок", "cool, great, okay", "super, génial, d'accord", "נִפָּגֵשׁ בְּשֶׁבַע? — סַבָּבָה!", "Встретимся в семь? — Супер!", "Meet at seven? — Cool!", "On se voit à sept heures ? — Super !"],
+            ["slang", "תַּכְלְ׳ס", "תכלס", "та́хлес", "táchles", "по сути, короче говоря", "basically, straight to the point", "en gros, concrètement", "תַּכְלְ׳ס, אַתָּה צוֹדֵק.", "По сути, ты прав.", "Basically, you're right.", "Concrètement, tu as raison."],
+            ["slang", "דַּוְקָא", "דווקא", "да́вка", "dávka", "назло / как раз наоборот", "spitefully / actually, surprisingly", "exprès / justement", "דַּוְקָא הַיּוֹם הָיָה מַמָּשׁ נֶחְמָד.", "Как раз сегодня было очень приятно.", "Actually today was really nice.", "Justement aujourd'hui c'était très sympa."],
+            ["slang", "בָּא לִי", "בא לי", "ба ли", "ba li", "мне хочется", "I feel like, I want", "j'ai envie de", "בָּא לִי קָפֶה קַר עַכְשָׁיו.", "Мне хочется холодного кофе сейчас.", "I feel like having iced coffee right now.", "J'ai envie d'un café glacé maintenant."],
+            ["slang", "לֹא בָּא לִי", "לא בא לי", "ло ба ли", "lo ba li", "мне неохота", "I don't feel like it", "je n'ai pas envie", "לֹא בָּא לִי לָצֵאת מֵהַבַּיִת.", "Мне неохота выходить из дома.", "I don't feel like leaving the house.", "Je n'ai pas envie de sortir de la maison."],
+            ["slang", "זוֹרֵם", "זורם", "зоре́м", "zorém", "согласен, в теме, легко на подъём", "down for it, going with the flow", "partant, cool", "אַתָּה זוֹרֵם לְפִיצָה? — בֶּטַח, זוֹרֵם!", "Ты в теме на пиццу? — Конечно, погнали!", "You down for pizza? — Sure, I'm in!", "Tu es partant pour une pizza ? — Carrément !"],
+            ["slang", "חֲבָל עַל הַזְּמַן", "חבל על הזמן", "хава́ль аль ха-зма́н", "chavál al ha-zmán", "офигенно, нет слов (похвала)", "amazing, awesome, out of this world", "incroyable, génial", "הַסֶּרֶט הַזֶּה חֲבָל עַל הַזְּמַן!", "Этот фильм просто обалденный!", "This movie is awesome!", "Ce film est incroyable !"],
+            ["slang", "חֲבָל", "חבל", "хава́ль", "chavál", "жаль, обидно", "what a shame, pity", "dommage", "חֲבָל שֶׁלֹּא בָּאתָ אֶתְמוֹל.", "Жаль, что ты не пришёл вчера.", "Too bad you didn't come yesterday.", "Dommage que tu ne sois pas venu hier."],
+            ["slang", "אֵין בְּעָיָה", "אין בעיה", "эйн беая́", "ein be'ayá", "без проблем", "no problem", "pas de problème", "אֵין בְּעָיָה, נַעֲשֶׂה אֶת זֶה מָחָר.", "Без проблем, сделаем это завтра.", "No problem, we'll do it tomorrow.", "Pas de problème, on fera ça demain."],
+            ["slang", "בְּכֵיף", "בכיף", "бе-ке́йф", "be-kéif", "с удовольствием, пожалуйста", "with pleasure, gladly", "avec plaisir", "תּוֹדָה עַל הָעֶזְרָה! — בְּכֵיף!", "Спасибо за помощь! — С удовольствием!", "Thanks for the help! — Gladly!", "Merci pour l'aide ! — Avec plaisir !"],
+            ["slang", "יַאלְלָה", "יאללה", "я́лла", "yálla", "давай, погнали, ну же", "let's go, come on", "allez, c'est parti", "יַאלְלָה, זָזִים!", "Давай, двигаем!", "Come on, let's move!", "Allez, on bouge !"],
+            ["slang", "וַאלְלָה", "וואלה", "ва́лла", "wálla", "правда?, ничего себе, ну да", "really?, oh yeah, wow", "ah bon ?, sérieux ?", "וַאלְלָה? לֹא יָדַעְתִּי!", "Правда? Я не знал!", "Really? I didn't know!", "Sérieux ? Je ne savais pas !"],
+            ["slang", "בֶּטַח", "בטח", "бе́тах", "bétach", "конечно, разумеется", "of course, sure", "bien sûr", "בֶּטַח שֶׁאֲנִי זוֹכֵר אוֹתְךָ.", "Конечно, я тебя помню.", "Of course I remember you.", "Bien sûr que je me souviens de toi."],
+            ["slang", "בְּדִיּוּק", "בדיוק", "бедию́к", "bediyúk", "точно, именно так", "exactly", "exactement", "זֶה בְּדִיּוּק מָה שֶׁרָצִיתִי.", "Это именно то, что я хотел.", "That's exactly what I wanted.", "C'est exactement ce que je voulais."],
+            ["slang", "כִּמְעַט", "כמעט", "ким’а́т", "kim'át", "почти", "almost", "presque", "כִּמְעַט הִגַּעְתִּי, עוֹד שְׁתֵּי דַּקּוֹת.", "Я почти доехал, ещё две минуты.", "I'm almost there, two more minutes.", "J'y suis presque, encore deux minutes."],
+            ["slang", "סְתָם", "סתם", "стам", "stam", "просто так, ерунда, шучу", "just because, for fun, kidding", "comme ça, pour rien, je plaisante", "סְתָם צָחַקְתִּי, אַל תִּקַּח לַלֵּב.", "Я просто пошутил, не бери в голову.", "I was just kidding, don't take it to heart.", "Je plaisantais, ne le prends pas à cœur."],
+            ["slang", "בַּלָּגָן", "בלגן", "балага́н", "balagán", "бардак, суматоха", "mess, chaos", "bazar, chaos", "יֵשׁ בַּלָּגָן גָּדוֹל בַּמַּחְסָן.", "На складе большой бардак.", "There's a big mess in the stockroom.", "C'est un grand bazar dans la réserve."],
+            ["slang", "פַאדִיחָה", "פדיחה", "фади́ха", "fadícha", "неловкая ситуация, позор", "embarrassing moment, blunder", "gaffe, honte", "אֵיזוֹ פַאדִיחָה קָרְתָה לִי הַיּוֹם!", "Какая неловкость со мной сегодня случилась!", "What an embarrassing moment happened to me today!", "Quelle gaffe m'est arrivée aujourd'hui !"],
+            ["slang", "חֲפִירָה", "חפירה", "хафира́", "chafirá", "нудная долгая болтовня («вынос мозга»)", "long boring talk, nagging", "baratin, prise de tête", "סְלִיחָה עַל הַחֲפִירָה.", "Извини, что так долго гружу разговорами.", "Sorry for rambling on so long.", "Désolé pour le long discours."],
+            ["slang", "פִּרְגוּן", "פרגון", "фиргу́н", "firgún", "искренняя радость за другого, поддержка", "genuine support, praise", "soutien sincère, compliment", "תּוֹדָה עַל הַפִּרְגוּן!", "Спасибо за поддержку!", "Thanks for the support!", "Merci pour le soutien !"],
+            ["slang", "עָף עַל עַצְמוֹ", "עף על עצמו", "аф аль ацмо́", "af al atsmó", "зазнался, слишком высокого мнения о себе", "full of himself, arrogant", "il se la pète", "הוּא קְצָת עָף עַל עַצְמוֹ.", "Он немного зазнался.", "He's a bit full of himself.", "Il se la pète un peu."],
+            ["slang", "חַי בְּסֶרֶט", "חי בסרט", "хай бе-се́рет", "chai be-séret", "витает в облаках, оторван от реальности", "living in a movie, delusional", "il vit dans un film, il plane", "אַתָּה חַי בְּסֶרֶט אִם אַתָּה חוֹשֵׁב כָּכָה.", "Ты живёшь в фантазиях, если так думаешь.", "You're delusional if you think that.", "Tu planes complètement si tu penses ça."],
+            ["slang", "סוֹף הַדֶּרֶךְ", "סוף הדרך", "соф ха-де́рех", "sof ha-dérech", "высший класс, невероятно", "top-notch, incredible", "le top du top, génial", "הָאֹכֶל פֹּה סוֹף הַדֶּרֶךְ!", "Еда здесь просто высший класс!", "The food here is top-notch!", "La nourriture ici est exceptionnelle !"],
+            ["slang", "מַגְנִיב", "מגניב", "магни́в", "magnív", "круто, прикольно", "cool, awesome", "cool, génial", "אֵיזֶה רַעְיוֹן מַגְנִיב!", "Какая крутая идея!", "What a cool idea!", "Quelle idée géniale !"],
+            ["slang", "קַטְלָנִי", "קטלני", "катлани́", "katlaní", "убойный, суперкрутой", "killer, awesome", "mortel, génial", "שִׁיר קַטְלָנִי!", "Убойный трек!", "Killer track!", "Morceau mortel !"],
+            ["slang", "מְבֹאָס", "מבואס", "мевуа́с", "mevu'ás", "расстроенный, в унынии", "bummed out, upset", "déçu, déprimé", "אֲנִי מְבֹאָס כִּי יוֹרֵד גֶּשֶׁם.", "Я расстроен, потому что идёт дождь.", "I'm bummed out because it's raining.", "Je suis déçu parce qu'il pleut."],
+            ["slang", "עָצוּב", "עצוב", "ацу́в", "atsúv", "грустный", "sad", "triste", "אַל תִּהְיֶה עָצוּב, הַכֹּל יִסְתַּדֵּר.", "Не грусти, всё наладится.", "Don't be sad, everything will work out.", "Ne sois pas triste, tout s'arrangera."],
+            ["slang", "שָׂמֵחַ", "שמח", "саме́ах", "saméach", "радостный, счастливый", "happy, glad", "heureux, content", "אֲנִי מַמָּשׁ שָׂמֵחַ לִרְאוֹת אוֹתְךָ.", "Я очень рад тебя видеть.", "I'm really happy to see you.", "Je suis vraiment content de te voir."],
+            ["slang", "עָיֵף", "עייף", "айе́ф", "ayéf", "уставший", "tired", "fatigué", "אֲנִי עָיֵף מֵת אַחֲרֵי הָעֲבוֹדָה.", "Я смертельно устал после работы.", "I'm dead tired after work.", "Je suis mort de fatigue après le travail."],
+            ["slang", "רָעֵב", "רעב", "раэ́в", "ra'év", "голодный", "hungry", "affamé", "בּוֹא נֹאכַל מַשֶּׁהוּ, אֲנִי רָעֵב.", "Давай поедим что-нибудь, я голодный.", "Let's eat something, I'm hungry.", "Allons manger quelque chose, j'ai faim."],
+            ["slang", "צָמֵא", "צמא", "цамэ́", "tsamé", "хочу пить (жаждущий)", "thirsty", "assoiffé", "יֵשׁ מַיִם קָרִים? אֲנִי צָמֵא.", "Есть холодная вода? Я хочу пить.", "Is there cold water? I'm thirsty.", "Y a-t-il de l'eau fraîche ? J'ai soif."],
+            ["slang", "לָחוּץ", "לחוץ", "лаху́ц", "lachúts", "напряжённый, спешащий, в стрессе", "stressed, in a rush", "stressé, pressé", "אֲנִי קְצָת לָחוּץ בַּזְּמַן הַיּוֹם.", "Я сегодня немного ограничен во времени.", "I'm a bit pressed for time today.", "Je suis un peu pressé par le temps aujourd'hui."],
+            ["slang", "רָגוּעַ", "רגוע", "рагу́а", "ragúa", "спокойный, расслабленный", "calm, relaxed", "calme, détendu", "הַיּוֹם הָיָה יוֹם רָגוּעַ בַּחֲנוּת.", "Сегодня был спокойный день в магазине.", "Today was a calm day at the store.", "Aujourd'hui c'était une journée calme au magasin."],
+            ["slang", "חֲפִיף", "חפיף", "хафи́ф", "chafíf", "неважно, пустяки, не парься", "no big deal, whatever", "pas grave, laisse tomber", "חֲפִיף, זֶה לֹא כָּזֶה נֹורָא.", "Пустяки, это не так страшно.", "No big deal, it's not that bad.", "Pas grave, ce n'est pas si terrible."],
+            ["slang", "לְגַמְרֵי", "לגמרי", "легамре́й", "legamréi", "полностью, абсолютно", "totally, completely", "tout à fait, complètement", "אֲנִי מַסְכִּים אִתְּךָ לְגַמְרֵי.", "Я полностью с тобой согласен.", "I totally agree with you.", "Je suis tout à fait d'accord avec toi."],
+            ["slang", "בְּסֵדֶר גָּמוּר", "בסדר גמור", "бесе́дер гаму́р", "beséder gamúr", "в полном порядке", "completely fine, all good", "parfaitement bien", "הַכֹּל בְּסֵדֶר גָּמוּר, תּוֹדָה.", "Всё в полном порядке, спасибо.", "Everything is completely fine, thanks.", "Tout va parfaitement bien, merci."],
+
+            // EVERYDAY (36)
+            ["everyday", "אִם", "אם", "им", "im", "если", "if", "si", "אִם יֵשׁ לְךָ זְמַן, תְּדַבֵּר אִתִּי.", "Если у тебя есть время, поговори со мной.", "If you have time, talk to me.", "Si tu as le temps, parle-moi."],
+            ["everyday", "אִם כְּבָר", "אם כבר", "им квар", "im kvar", "раз уж на то пошло, кстати", "since we're at it, by the way", "tant qu'à faire, d'ailleurs", "אִם כְּבָר הוֹלְכִים לַסּוּפֶּר, נִקְנֶה לֶחֶם.", "Раз уж идём в супермаркет, купим хлеб.", "Since we're going to the supermarket, let's buy bread.", "Tant qu'à aller au supermarché, achetons du pain."],
+            ["everyday", "אֶלָּא אִם כֵּן", "אלא אם כן", "э́ла им кен", "éla im ken", "если только не", "unless", "à moins que", "נֵצֵא בְּשֵׁשׁ, אֶלָּא אִם כֵּן יֵרֵד גֶּשֶׁם.", "Выйдем в шесть, если только не пойдёт дождь.", "We'll leave at six, unless it rains.", "Nous partirons à six heures, à moins qu'il ne pleuve."],
+            ["everyday", "לַמְרוֹת שֶׁ־", "למרות ש", "ламро́т ше", "lamrót she", "несмотря на то что, хотя", "although, even though", "bien que, malgré que", "הָלַכְתִּי לַשִּׁעוּר לַמְרוֹת שֶׁהָיִיתִי עָיֵף.", "Я пошёл на урок, хотя был уставшим.", "I went to class even though I was tired.", "Je suis allé en cours bien que j'étais fatigué."],
+            ["everyday", "בִּגְלַל שֶׁ־", "בגלל ש", "бигла́ль ше", "biglal she", "потому что, из-за того что", "because", "parce que, à cause de", "אֵחַרְתִּי בִּגְלַל שֶׁהָיוּ פְּקָקִים.", "Я опоздал из-за того, что были пробки.", "I was late because there was traffic.", "Je suis arrivé en retard parce qu'il y avait des bouchons."],
+            ["everyday", "כְּדֵי לְ־", "כדי ל", "кеде́й ле", "kedéi le", "для того чтобы", "in order to", "afin de, pour", "אֲנִי לוֹמֵד עִבְרִית כְּדֵי לִלְמֹד בָּאוּנִיבֶרְסִיטָה.", "Я учу иврит, чтобы учиться в университете.", "I study Hebrew in order to study at university.", "J'apprends l'hébreu afin d'étudier à l'université."],
+            ["everyday", "בְּעֶצֶם", "בעצם", "беэ́цем", "be'étsem", "на самом деле, по сути", "actually, in fact", "en fait", "בְּעֶצֶם, זֶה רַעְיוֹן מְצֻיָּן.", "На самом деле, это отличная идея.", "Actually, that's a great idea.", "En fait, c'est une excellente idée."],
+            ["everyday", "בְּנוֹסָף", "בנוסף", "беноса́ф", "benosáf", "кроме того, дополнительно", "in addition, additionally", "de plus, en outre", "בְּנוֹסָף לָעֲבוֹדָה, אֲנִי לוֹמֵד בַּבֹּקֶר.", "Помимо работы, я учусь по утрам.", "In addition to work, I study in the morning.", "En plus du travail, j'étudie le matin."],
+            ["everyday", "בְּעִקָּר", "בעיקר", "беика́р", "be'ikár", "в основном, главным образом", "mainly, mostly", "principalement, surtout", "בַּסּוֹף שָׁבוּעַ אֲנַחְנוּ בְּעִקָּר נָחִים.", "На выходных мы в основном отдыхаем.", "On weekends we mostly rest.", "Le week-end, nous nous reposons principalement."],
+            ["everyday", "כַּנִּרְאֶה", "כנראה", "канир’э́", "kanir'é", "по-видимому, скорее всего", "apparently, probably", "apparemment, probablement", "כַּנִּרְאֶה שֶׁנַּגִּיעַ בְּשְׁמוֹנֶה.", "Скорее всего, мы приедем в восемь.", "Apparently we will arrive at eight.", "Apparemment, nous arriverons à huit heures."],
+            ["everyday", "מַמָּשׁ", "ממש", "мама́ш", "mamásh", "очень, действительно, прямо", "really, truly", "vraiment, tout à fait", "תּוֹדָה מַמָּשׁ גְּדוֹלָה!", "Огромное спасибо!", "Really big thanks!", "Un très grand merci !"],
+            ["everyday", "בִּכְלָל", "בכלל", "бихла́ль", "bichlál", "вообще, совсем", "at all, in general", "du tout, en général", "לֹא רָאִיתִי אוֹתוֹ בִּכְלָל הַיּוֹם.", "Я его вообще не видел сегодня.", "I didn't see him at all today.", "Je ne l'ai pas vu du tout aujourd'hui."],
+            ["everyday", "עֲדַיִן", "עדיין", "ада́йин", "adáyin", "всё ещё, пока ещё", "still", "encore", "אֲנִי עֲדַיִן בָּאוֹטוֹבּוּס.", "Я всё ещё в автобусе.", "I am still on the bus.", "Je suis encore dans le bus."],
+            ["everyday", "כְּבָר", "כבר", "квар", "kvar", "уже", "already", "déjà", "כְּבָר סִיַּמְתִּי אֶת שִׁעוּרֵי הַבַּיִת.", "Я уже закончил домашнее задание.", "I already finished the homework.", "J'ai déjà fini les devoirs."],
+            ["everyday", "פִּתְאוֹם", "פתאום", "пит’о́м", "pit'óm", "вдруг, внезапно", "suddenly", "soudainement", "פִּתְאוֹם הִתְחִיל לָרֶדֶת גֶּשֶׁם.", "Вдруг начал идти дождь.", "Suddenly it started to rain.", "Soudain, il a commencé à pleuvoir."],
+            ["everyday", "מִיָּד", "מיד", "мия́д", "miyád", "сразу, немедленно", "immediately, right away", "immédiatement, tout de suite", "אֲנִי בָּא מִיָּד!", "Я сейчас приду!", "I'm coming right away!", "J'arrive tout de suite !"],
+            ["everyday", "בֵּינְתַיִם", "בינתיים", "бейнта́йим", "beintáyim", "пока что, тем временем", "meanwhile, for now", "en attendant, pour l'instant", "בֵּינְתַיִם הַכֹּל הוֹלֵךְ טוֹב.", "Пока что всё идёт хорошо.", "For now everything is going well.", "Pour l'instant tout se passe bien."],
+            ["everyday", "לְפָחוֹת", "לפחות", "лефахо́т", "lefachót", "по крайней мере, хотя бы", "at least", "au moins", "תִּשְׁתֶּה לְפָחוֹת כּוֹס מַיִם.", "Выпей хотя бы стакан воды.", "Drink at least a glass of water.", "Bois au moins un verre d'eau."],
+            ["everyday", "בְּסוֹפוֹ שֶׁל דָּבָר", "בסופו של דבר", "бесофо́ шель дава́р", "besofó shel davár", "в конце концов, в итоге", "eventually, in the end", "en fin de compte, finalement", "בְּסוֹפוֹ שֶׁל דָּבָר הִסְתַּדַּרְנוּ.", "В конце концов мы справились.", "In the end we managed.", "En fin de compte, nous nous en sommes sortis."],
+            ["everyday", "מִצַּד אֶחָד", "מצד אחד", "ми-цад эха́д", "mi-tsad echád", "с одной стороны", "on one hand", "d'un côté", "מִצַּד אֶחָד זֶה יָקָר, מִצַּד שֵׁנִי זֶה אֵיכוּתִי.", "С одной стороны это дорого, с другой — качественно.", "On one hand it's expensive, on the other it's high quality.", "D'un côté c'est cher, de l'autre c'est de qualité."],
+            ["everyday", "דִּירָה", "דירה", "дира́", "dirá", "квартира", "apartment", "appartement", "אֲנַחְנוּ גָּרִים בְּדִירָה שְׂכוּרָה בְּאַשְׁקְלוֹן.", "Мы живём в съёмной квартире в Ашкелоне.", "We live in a rented apartment in Ashkelon.", "Nous vivons dans un appartement loué à Ashkelon."],
+            ["everyday", "שְׂכַר דִּירָה", "שכר דירה", "схар дира́", "schar dirá", "арендная плата", "rent", "loyer", "שִׁלַּמְנוּ אֶת שְׂכַר הַדִּירָה הַחֹדֶשׁ.", "Мы оплатили аренду квартиры в этом месяце.", "We paid the rent this month.", "Nous avons payé le loyer ce mois-ci."],
+            ["everyday", "חוֹזֶה", "חוזה", "хозе́", "chozé", "договор, контракт", "contract, lease", "contrat, bail", "חָתַמְנוּ עַל הַחוֹזֶה לְשָׁנָה.", "Мы подписали договор на год.", "We signed the contract for a year.", "Nous avons signé le contrat pour un an."],
+            ["everyday", "חֶשְׁבּוֹן חַשְׁמַל", "חשבון חשמל", "хешбо́н хашма́ль", "cheshbón chashmál", "счёт за электричество", "electricity bill", "facture d'électricité", "הִגִּיעַ חֶשְׁבּוֹן הַחַשְׁמַל הַדּוּ-חָדְשִׁי.", "Пришёл двухмесячный счёт за электричество.", "The bi-monthly electricity bill arrived.", "La facture d'électricité bimestrielle est arrivée."],
+            ["everyday", "אַרְנוֹנָה", "ארנונה", "арно́на", "arnóna", "муниципальный налог (арнона)", "municipal property tax", "taxe foncière municipale", "שִׁלַּמְתִּי אַרְנוֹנָה בָּאֲפְּלִיקַצְיָה.", "Я оплатил арнону в приложении.", "I paid arnona in the app.", "J'ai payé l'arnona dans l'application."],
+            ["everyday", "תַּחֲנַת אוֹטוֹבּוּס", "תחנת אוטובוס", "тахана́т о́тобус", "tachanát ótobus", "автобусная остановка", "bus stop", "arrêt de bus", "תַּחֲנַת הָאוֹטוֹבּוּס מַמָּשׁ לְיַד הַבַּיִת.", "Автобусная остановка прямо возле дома.", "The bus stop is right next to the house.", "L'arrêt de bus est juste à côté de la maison."],
+            ["everyday", "רַכֶּבֶת", "רכבת", "раке́вет", "rakévet", "поезд", "train", "train", "הָרַכֶּבֶת לְתֵּל אָבִיב יוֹצֵאת בְּעוֹד עֶשֶׂר דַּקּוֹת.", "Поезд в Тель-Авив отправляется через 10 минут.", "The train to Tel Aviv leaves in ten minutes.", "Le train pour Tel-Aviv part dans dix minutes."],
+            ["everyday", "פְּקָקִים", "פקקים", "пкаки́м", "pkakím", "пробки на дорогах", "traffic jams", "embouteillages", "יֵשׁ פְּקָקִים נוֹרָאִים בַּבֹּקֶר.", "Утром ужасные пробки.", "There are terrible traffic jams in the morning.", "Il y a des embouteillages terribles le matin."],
+            ["everyday", "טִיּוּל", "טיול", "тию́ль", "tiyúl", "прогулка, поездка, экскурсия", "walk, trip, hike", "promenade, excursion", "יָצָאנוּ לְטִיּוּל עִם הַכֶּלֶב בַּפַּארְק.", "Мы вышли на прогулку с собакой в парк.", "We went for a walk with the dog in the park.", "Nous sommes sortis promener le chien au parc."],
+            ["everyday", "רְצוּעָה", "רצועה", "рецуа́", "retsu'á", "поводок / ремень", "leash / strap", "laisse / sangle", "אֵיפֹה הָרְצוּעָה שֶׁל הַכֶּלֶב?", "Где поводок собаки?", "Where is the dog's leash?", "Où est la laisse du chien ?"],
+            ["everyday", "מַפְתֵּחַ", "מפתח", "мафте́ах", "maftéach", "ключ", "key", "clé", "שָׁכַחְתִּי אֶת הַמַּפְתֵּחַ עַל הַשֻּׁלְחָן.", "Я забыл ключ на столе.", "I forgot the key on the table.", "J'ai oublié la clé sur la table."],
+            ["everyday", "מַטְעֵן", "מטען", "мат’э́н", "mat'én", "зарядное устройство", "charger", "chargeur", "יֵשׁ לְךָ מַטְעֵן לְאַיְפוֹן?", "У тебя есть зарядка для iPhone?", "Do you have an iPhone charger?", "Tu as un chargeur d'iPhone ?"],
+            ["everyday", "קְלִיטָה", "קליטה", "клита́", "klitá", "связь, сигнал сети / приём", "signal, reception", "réseau, réception", "אֵין פֹּה קְלִיטָה בַּמַּעֲלִית.", "Здесь в лифте нет связи.", "There's no signal here in the elevator.", "Il n'y a pas de réseau ici dans l'ascenseur."],
+            ["everyday", "הַגְדָּרוֹת", "הגדרות", "хагдаро́т", "hagdarót", "настройки", "settings", "paramètres", "תִּבְדֹּק בַּהַגְדָּרוֹת שֶׁל הַטֶּלֶפוֹן.", "Проверь в настройках телефона.", "Check in the phone settings.", "Vérifie dans les paramètres du téléphone."],
+            ["everyday", "מִכְלָלָה", "מכללה", "михлала́", "michlalá", "колледж", "college", "collège universitaire", "אֲנִי לוֹמֵד בַּמִּכְלָלָה מִיּוֹם רִאשׁוֹן עַד חֲמִישִׁי.", "Я учусь в колледже с воскресенья по четверг.", "I study at the college from Sunday to Thursday.", "J'étudie au collège de dimanche à jeudi."],
+            ["everyday", "שִׁעוּרֵי בַּיִת", "שיעורי בית", "шиурэ́й ба́йит", "shi'uréi báyit", "домашнее задание", "homework", "devoirs", "עָשִׂיתִי אֶת שִׁעוּרֵי הַבַּיִת בָּעֶרֶב.", "Я сделал домашнее задание вечером.", "I did the homework in the evening.", "J'ai fait mes devoirs le soir."],
+
+            // PRONOUNS & PREPOSITIONAL SUFFIXES (68)
+            // 1. Личные (10)
+            ["pronouns", "אֲנִי", "אני", "ани́", "aní", "я", "I", "je", "אֲנִי גָּר בְּאַשְׁקְלוֹן.", "Я живу в Ашкелоне.", "I live in Ashkelon.", "J'habite à Ashkelon."],
+            ["pronouns", "אַתָּה", "אתה", "ата́", "atá", "ты (м.р.)", "you (m.)", "tu (m.)", "אַתָּה עוֹבֵד הַיּוֹם?", "Ты работаешь сегодня?", "Are you working today?", "Tu travailles aujourd'hui ?"],
+            ["pronouns", "אַתְּ", "את", "ат", "at", "ты (ж.р.)", "you (f.)", "tu (f.)", "אַתְּ מְבִינָה עִבְרִית?", "Ты понимаешь иврит?", "Do you understand Hebrew?", "Tu comprends l'hébreu ?"],
+            ["pronouns", "הוּא", "הוא", "hу", "hu", "он", "he", "il", "הוּא הַמְּנַהֵל שֶׁלָּנוּ.", "Он наш менеджер.", "He is our manager.", "C'est notre responsable."],
+            ["pronouns", "הִיא", "היא", "hи", "hi", "она", "she", "elle", "הִיא הַמּוֹרָה שֶׁלָּנוּ בָּאוּלְפָּן.", "Она наша учительница в ульпане.", "She is our teacher in ulpan.", "C'est notre professeure à l'oulpan."],
+            ["pronouns", "אֲנַחְנוּ", "אנחנו", "ана́хну", "anáchnu", "мы", "we", "nous", "אֲנַחְנוּ לוֹמְדִים בְּיַחַד.", "Мы учимся вместе.", "We study together.", "Nous étudions ensemble."],
+            ["pronouns", "אַתֶּם", "אתם", "атэ́м", "atém", "вы (м.р. / смешанная группа)", "you (pl. m.)", "vous (m.)", "מָתַי אַתֶּם מַגִּיעִים?", "Когда вы приезжаете?", "When do you arrive?", "Quand arrivez-vous ?"],
+            ["pronouns", "אַתֶּן", "אתן", "атэ́н", "atén", "вы (ж.р.)", "you (pl. f.)", "vous (f.)", "אַתֶּן מוּכָנוֹת לַמִּבְחָן?", "Вы готовы к экзамену?", "Are you ready for the exam?", "Êtes-vous prêtes pour l'examen ?"],
+            ["pronouns", "הֵם", "הם", "hэм", "hem", "они (м.р. / смешанная группа)", "they (m.)", "ils", "הֵם גָּרִים בַּמֶּרְכָּז.", "Они живут в центре.", "They live in the center.", "Ils habitent dans le centre."],
+            ["pronouns", "הֵן", "הן", "hэн", "hen", "они (ж.р.)", "they (f.)", "elles", "הֵן עוֹבְדוֹת בַּקּוּפָּה.", "Они работают на кассе.", "They work at the register.", "Elles travaillent à la caisse."],
+            // 2. Притяжательные של (10)
+            ["pronouns", "שֶׁלִּי", "שלי", "шели́", "shelí", "мой / моя / моё / мои", "my, mine", "mon, ma, mes, le mien", "זֶה הַטֶּלֶפוֹן שֶׁלִּי.", "Это мой телефон.", "This is my phone.", "C'est mon téléphone."],
+            ["pronouns", "שֶׁלְּךָ", "שלך", "шелха́", "shelchá", "твой (к мужчине)", "your, yours (m.)", "ton, ta, tes (m.)", "מָה הַמִּסְפָּר שֶׁלְּךָ?", "Какой твой номер?", "What is your number?", "Quel est ton numéro ?"],
+            ["pronouns", "שֶׁלָּךְ", "שלך", "шела́х", "shelách", "твой (к женщине)", "your, yours (f.)", "ton, ta, tes (f.)", "הַתִּיק שֶׁלָּךְ עַל הַכִּסֵּא.", "Твоя сумка на стуле.", "Your bag is on the chair.", "Ton sac est sur la chaise."],
+            ["pronouns", "שֶׁלּוֹ", "שלו", "шело́", "sheló", "его", "his", "son, sa, ses (à lui)", "הַכֶּלֶב שֶׁלּוֹ מַמָּשׁ חָמוּד.", "Его собака очень милая.", "His dog is really cute.", "Son chien est vraiment mignon."],
+            ["pronouns", "שֶׁלָּהּ", "שלה", "шела́", "sheláh", "её", "her, hers", "son, sa, ses (à elle)", "הָעֲבוֹדָה שֶׁלָּהּ קְרוֹבָה לַבַּיִת.", "Её работа рядом с домом.", "Her job is close to home.", "Son travail est proche de la maison."],
+            ["pronouns", "שֶׁלָּנוּ", "שלנו", "шела́ну", "shelánu", "наш / наша / наши", "our, ours", "notre, nos, le nôtre", "הַכִּתָּה שֶׁלָּנוּ בַּקּוֹמָה הַשְּׁנִיָּה.", "Наш класс на втором этаже.", "Our classroom is on the second floor.", "Notre classe est au deuxième étage."],
+            ["pronouns", "שֶׁלָּכֶם", "שלכם", "шелахэ́м", "shelachém", "ваш (м.р.)", "your, yours (pl. m.)", "votre, vos (m.)", "זֶה הָרֶכֶב שֶׁלָּכֶם?", "Это ваша машина?", "Is this your car?", "C'est votre voiture ?"],
+            ["pronouns", "שֶׁלָּכֶן", "שלכן", "шелахэ́н", "shelachén", "ваш (ж.р.)", "your, yours (pl. f.)", "votre, vos (f.)", "הַסְּפָרִים שֶׁלָּכֶן פֹּה.", "Ваши книги здесь.", "Your books are here.", "Vos livres sont ici."],
+            ["pronouns", "שֶׁלָּהֶם", "שלהם", "шелаhэ́м", "shelahém", "их (м.р.)", "their, theirs (m.)", "leur, leurs (m.)", "הַדִּירָה שֶׁלָּהֶם גְּדוֹלָה.", "Их квартира большая.", "Their apartment is big.", "Leur appartement est grand."],
+            ["pronouns", "שֶׁלָּהֶן", "שלהן", "шелаhэ́н", "shelahén", "их (ж.р.)", "their, theirs (f.)", "leur, leurs (f.)", "הָרַעְיוֹן שֶׁלָּהֶן מְצֻיָּן.", "Их идея отличная.", "Their idea is great.", "Leur idée est excellente."],
+            // 3. Дательный падеж לְ־ (10)
+            ["pronouns", "לִי", "לי", "ли", "li", "мне (у меня)", "to me / I have", "à moi / j'ai", "יֵשׁ לִי שְׁאֵלָה קְטַנָּה.", "У меня есть небольшой вопрос.", "I have a small question.", "J'ai une petite question."],
+            ["pronouns", "לְךָ", "לך", "леха́", "lechá", "тебе (м.р.)", "to you (m.)", "à toi (m.)", "שָׁלַחְתִּי לְךָ הוֹדָעָה.", "Я отправил тебе сообщение.", "I sent you a message.", "Je t'ai envoyé un message."],
+            ["pronouns", "לָךְ", "לך", "лах", "lach", "тебе (ж.р.)", "to you (f.)", "à toi (f.)", "מַזָּל טוֹב לָךְ!", "Поздравляю тебя!", "Congratulations to you!", "Félicitations à toi !"],
+            ["pronouns", "לוֹ", "לו", "ло", "lo", "ему (у него)", "to him / he has", "à lui / il a", "אֵין לוֹ זְמַן הַיּוֹם.", "У него нет времени сегодня.", "He doesn't have time today.", "Il n'a pas le temps aujourd'hui."],
+            ["pronouns", "לָהּ", "לה", "ла", "lah", "ей (у неё)", "to her / she has", "à elle / elle a", "יֵשׁ לָהּ מִשְׁמֶרֶת בֹּקֶר.", "У неё утренняя смена.", "She has a morning shift.", "Elle a un service du matin."],
+            ["pronouns", "לָנוּ", "לנו", "ла́ну", "lánu", "нам (у нас)", "to us / we have", "à nous / nous avons", "יֵשׁ לָנוּ שִׁעוּר בְּתֵשַׁע.", "У нас урок в девять.", "We have a lesson at nine.", "Nous avons cours à neuf heures."],
+            ["pronouns", "לָכֶם", "לכם", "лахэ́м", "lachém", "вам (м.р.)", "to you (pl. m.)", "à vous (m.)", "תּוֹדָה רַבָּה לָכֶם!", "Большое вам спасибо!", "Thank you very much!", "Merci beaucoup à vous !"],
+            ["pronouns", "לָכֶן", "לכן", "лахэ́н", "lachén", "вам (ж.р.)", "to you (pl. f.)", "à vous (f.)", "בְּהַצְלָחָה לָכֶן!", "Удачи вам!", "Good luck to you!", "Bonne chance à vous !"],
+            ["pronouns", "לָהֶם", "להם", "лаhэ́м", "lahém", "им (м.р.)", "to them (m.)", "à eux", "עָזַרְתִּי לָהֶם בַּמַּחְסָן.", "Я помог им на складе.", "I helped them in the stockroom.", "Je les ai aidés dans la réserve."],
+            ["pronouns", "לָהֶן", "להן", "лаhэ́н", "lahén", "им (ж.р.)", "to them (f.)", "à elles", "נָתַתִּי לָהֶן אֶת הַמַּפְתֵּחַ.", "Я дал им ключ.", "I gave them the key.", "Je leur ai donné la clé."],
+            // 4. Винительный падеж אֶת (10)
+            ["pronouns", "אוֹתִי", "אותי", "оти́", "otí", "меня", "me", "me, moi", "אַתָּה שׁוֹמֵעַ אוֹתִי?", "Ты меня слышишь?", "Do you hear me?", "Tu m'entends ?"],
+            ["pronouns", "אוֹתְךָ", "אותך", "отха́", "otchá", "тебя (м.р.)", "you (m.)", "te, toi (m.)", "אֲנִי רוֹאֶה אוֹתְךָ בַּקּוּפָּה.", "Я вижу тебя на кассе.", "I see you at the register.", "Je te vois à la caisse."],
+            ["pronouns", "אוֹתָךְ", "אותך", "ота́х", "otách", "тебя (ж.р.)", "you (f.)", "te, toi (f.)", "שָׂמַחְתִּי לִפְגֹּשׁ אוֹתָךְ.", "Я был рад тебя встретить.", "I was glad to meet you.", "J'étais ravi de te rencontrer."],
+            ["pronouns", "אוֹתוֹ", "אותו", "ото́", "otó", "его", "him, it", "le, lui", "הִזְמַנּוּ אוֹתוֹ לַמְּסִבָּה.", "Мы пригласили его на вечеринку.", "We invited him to the party.", "Nous l'avons invité à la fête."],
+            ["pronouns", "אוֹתָהּ", "אותה", "ота́", "otáh", "её", "her, it", "la, elle", "אֲנִי מַכִּיר אוֹתָהּ מֵהָאוּלְפָּן.", "Я знаю её из ульпана.", "I know her from ulpan.", "Je la connais de l'oulpan."],
+            ["pronouns", "אוֹתָנוּ", "אותנו", "ота́ну", "otánu", "нас", "us", "nous", "הַמְּנַהֵל שָׁאַל אוֹתָנוּ.", "Менеджер спросил нас.", "The manager asked us.", "Le responsable nous a demandé."],
+            ["pronouns", "אֶתְכֶם", "אתכם", "этхэ́м", "etchém", "вас (м.р.)", "you (pl. m.)", "vous (m.)", "אֲנִי מְזַמֵּן אֶתְכֶם לַקָּפֶה.", "Я приглашаю вас на кофе.", "I invite you for coffee.", "Je vous invite pour un café."],
+            ["pronouns", "אֶתְכֶן", "אתכן", "этхэ́н", "etchén", "вас (ж.р.)", "you (pl. f.)", "vous (f.)", "רָאִיתִי אֶתְכֶן בַּקַּנְיוֹן.", "Я видел вас в торговом центре.", "I saw you at the mall.", "Je vous ai vues au centre commercial."],
+            ["pronouns", "אוֹתָם", "אותם", "ота́м", "otám", "их (м.р.)", "them (m.)", "les (m.)", "שַׂמְתִּי אוֹתָם עַל הַמַּדָּף.", "Я положил их на полку.", "I put them on the shelf.", "Je les ai mis sur l'étagère."],
+            ["pronouns", "אוֹתָן", "אותן", "ота́н", "otán", "их (ж.р.)", "them (f.)", "les (f.)", "בָּדַקְתִּי אוֹתָן בַּמַּחְשֵׁב.", "Я проверил их в компьютере.", "I checked them on the computer.", "Je les ai vérifiées sur l'ordinateur."],
+            // 5. Предлоги עם/אתי, על, מן, בשביל, בגלל (28 форм)
+            ["pronouns", "אִתִּי", "איתי", "ити́", "ití", "со мной", "with me", "avec moi", "בּוֹא אִתִּי לַמַּחְסָן.", "Пойдём со мной на склад.", "Come with me to the stockroom.", "Viens avec moi dans la réserve."],
+            ["pronouns", "אִתְּךָ", "איתך", "итха́", "itchá", "с тобой (м.р.)", "with you (m.)", "avec toi (m.)", "אֲנִי מַסְכִּים אִתְּךָ.", "Я согласен с тобой.", "I agree with you.", "Je suis d'accord avec toi."],
+            ["pronouns", "אִתָּךְ", "איתך", "ита́х", "itách", "с тобой (ж.р.)", "with you (f.)", "avec toi (f.)", "כֵּיף לְדַבֵּר אִתָּךְ.", "Приятно с тобой поговорить.", "It's fun talking with you.", "C'est agréable de parler avec toi."],
+            ["pronouns", "אִתּוֹ", "איתו", "ито́", "itó", "с ним", "with him", "avec lui", "עָבַדְתִּי אִתּוֹ אֶתְמוֹל.", "Я работал с ним вчера.", "I worked with him yesterday.", "J'ai travaillé avec lui hier."],
+            ["pronouns", "אִתָּהּ", "איתה", "ита́", "itáh", "с ней", "with her", "avec elle", "הָלַכְתִּי אִתָּהּ לַבַּנְק.", "Я ходил с ней в банк.", "I went with her to the bank.", "Je suis allé avec elle à la banque."],
+            ["pronouns", "אִתָּנוּ", "איתנו", "ита́ну", "itánu", "с нами", "with us", "avec nous", "תֵּשֵׁב אִתָּנוּ בַּהַפְסָקָה.", "Посиди с нами на перерыве.", "Sit with us during the break.", "Assieds-toi avec nous pendant la pause."],
+            ["pronouns", "אִתְּכֶם", "איתכם", "итхэ́м", "itchém", "с вами (м.р.)", "with you (pl. m.)", "avec vous (m.)", "אֲנִי בַּמִּשְׁמֶרֶת אִתְּכֶם.", "Я в смене с вами.", "I'm on the shift with you.", "Je suis de service avec vous."],
+            ["pronouns", "אִתָּם", "איתם", "ита́м", "itám", "с ними (м.р.)", "with them (m.)", "avec eux", "דִּבַּרְתִּי אִתָּם בַּטֶּלֶפוֹן.", "Я говорил с ними по телефону.", "I spoke with them on the phone.", "J'ai parlé avec eux au téléphone."],
+            ["pronouns", "עָלַי", "עליי", "ала́й", "aláy", "обо мне / на мне", "about me / on me", "sur moi / à propos de moi", "אֵין עָלַי מְזֻמָּן עַכְשָׁיו.", "У меня с собой нет наличных сейчас.", "I don't have cash on me right now.", "Je n'ai pas d'espèces sur moi maintenant."],
+            ["pronouns", "עָלֶיךָ", "עליך", "алэ́йха", "aléicha", "о тебе / на тебе (м.р.)", "about you / on you (m.)", "sur toi / à propos de toi (m.)", "סוֹמֵךְ עָלֶיךָ!", "Полагаюсь на тебя!", "Counting on you!", "Je compte sur toi !"],
+            ["pronouns", "עָלַיִךְ", "עלייך", "ала́йих", "aláyich", "о тебе / на тебе (ж.р.)", "about you / on you (f.)", "sur toi / à propos de toi (f.)", "הַשִּׂמְלָה יוֹשֶׁבֶת עָלַיִךְ מְצֻיָּן.", "Платье сидит на тебе отлично.", "The dress looks great on you.", "La robe te va à merveille."],
+            ["pronouns", "עָלָיו", "עליו", "ала́в", "aláv", "о нём / на нём", "about him / on him", "sur lui / à propos de lui", "הַמְּנַהֵל שָׁאַל עָלָיו.", "Менеджер спрашивал о нём.", "The manager asked about him.", "Le responsable a demandé après lui."],
+            ["pronouns", "עָלֶיהָ", "עליה", "алэ́йа", "aléha", "о ней / на ней", "about her / on her", "sur elle / à propos d'elle", "שָׁמַעְתִּי עָלֶיהָ דְּבָרִים טוֹבִים.", "Я слышал о ней хорошие отзывы.", "I heard good things about her.", "J'ai entendu de bonnes choses sur elle."],
+            ["pronouns", "עָלֵינוּ", "עלינו", "алэ́йну", "aléinu", "о нас / на нас", "about us / on us", "sur nous", "אֵין עָלֵינוּ!", "Нам нет равных!", "Nobody beats us!", "Personne ne nous bat !"],
+            ["pronouns", "עֲלֵיהֶם", "עליהם", "алэйhэ́м", "aleihém", "о них / на них", "about them / on them", "sur eux", "הַהַחְלָטָה מַשְׁפִּיעָה עֲלֵיהֶם.", "Решение влияет на них.", "The decision affects them.", "La décision les affecte."],
+            ["pronouns", "מִמֶּנִּי", "ממני", "мимэ́ни", "miméni", "от меня / чем я", "from me / than me", "de moi / que moi", "הוּא גָּבוֹהַּ מִמֶּנִּי.", "Он выше меня.", "He is taller than me.", "Il est plus grand que moi."],
+            ["pronouns", "מִמְּךָ", "ממך", "мимха́", "mimchá", "от тебя / чем ты (м.р.)", "from you / than you (m.)", "de toi / que toi (m.)", "קִבַּלְתִּי מִמְּךָ אֶת הַקֹּבֶץ.", "Я получил от тебя файл.", "I received the file from you.", "J'ai reçu le fichier de ta part."],
+            ["pronouns", "מִמֵּךְ", "ממך", "мимэ́х", "miméch", "от тебя / чем ты (ж.р.)", "from you / than you (f.)", "de toi / que toi (f.)", "יֵשׁ לִי הוֹדָעָה מִמֵּךְ.", "У меня сообщение от тебя.", "I have a message from you.", "J'ai un message de toi."],
+            ["pronouns", "מִמֶּנּוּ", "ממנו", "мимэ́ну", "miménu", "от него / от нас", "from him / from us", "de lui / de nous", "הַבַּנְק קָרוֹב מִמֶּנּוּ.", "Банк близко от нас.", "The bank is close to us.", "La banque est proche de nous."],
+            ["pronouns", "מִמֶּנָּה", "ממנה", "мимэ́на", "miména", "от неё", "from her", "d'elle", "לָקַחְתִּי מִמֶּנָּה עֵט.", "Я взял у неё ручку.", "I took a pen from her.", "J'ai pris un stylo chez elle."],
+            ["pronouns", "מֵהֶם", "מהם", "мэhэ́м", "mehém", "от них / из них", "from them / of them", "d'eux / parmi eux", "אֶחָד מֵהֶם עוֹבֵד אִתִּי.", "Один из них работает со мной.", "One of them works with me.", "L'un d'eux travaille avec moi."],
+            ["pronouns", "בִּשְׁבִילִי", "בשבילי", "бишвили́", "bishvilí", "для меня", "for me", "pour moi", "הַקָּפֶה הַזֶּה בִּשְׁבִילִי.", "Этот кофе для меня.", "This coffee is for me.", "Ce café est pour moi."],
+            ["pronouns", "בִּשְׁבִילְךָ", "בשבילך", "бишвилха́", "bishvilchá", "для тебя (м.р.)", "for you (m.)", "pour toi (m.)", "שָׁמַרְתִּי אֶת זֶה בִּשְׁבִילְךָ.", "Я приберёг это для тебя.", "I saved this for you.", "J'ai gardé ça pour toi."],
+            ["pronouns", "בִּשְׁבִילוֹ", "בשבילו", "бишвило́", "bishviló", "для него", "for him", "pour lui", "קָנִינוּ מַתָּנָה בִּשְׁבִילוֹ.", "Мы купили подарок для него.", "We bought a gift for him.", "Nous avons acheté un cadeau pour lui."],
+            ["pronouns", "בִּשְׁבִילָהּ", "בשבילה", "бишвила́", "bishviláh", "для неё", "for her", "pour elle", "זֶה חָשׁוּב מְאֹד בִּשְׁבִילָהּ.", "Это очень важно для неё.", "This is very important for her.", "C'est très important pour elle."],
+            ["pronouns", "בִּגְלָלִי", "בגללי", "биглали́", "biglalí", "из-за меня", "because of me", "à cause de moi", "סְלִיחָה שֶׁחִכִּיתֶם בִּגְלָלִי.", "Извините, что ждали из-за меня.", "Sorry you waited because of me.", "Désolé que vous ayez attendu à cause de moi."],
+            ["pronouns", "בִּגְלָלוֹ", "בגללו", "биглало́", "biglaló", "из-за него", "because of him", "à cause de lui", "פִּסְפַּסְנוּ אֶת הָאוֹטוֹבּוּס בִּגְלָלוֹ.", "Мы опоздали на автобус из-за него.", "We missed the bus because of him.", "Nous avons raté le bus à cause de lui."],
+            ["pronouns", "בִּגְלָלָם", "בגללם", "биглала́м", "biglalám", "из-за них", "because of them", "à cause d'eux", "אֵחַרְנוּ בִּגְלָלָם.", "Мы опоздали из-за них.", "We were late because of them.", "Nous sommes arrivés en retard à cause d'eux."]
+        ];
+
+        // Распаковка компактной базы в полные объекты с 10 лицами и 3 языками
+        const PRONOUNS_10 = ["אֲנִי (я/I)", "אַתָּה (ты м.)", "אַתְּ (ты ж.)", "הוּא (он)", "הִיא (она)", "אֲנַחְנוּ (мы)", "אַתֶּם (вы м.)", "אַתֶּן (вы ж.)", "הֵם (они м.)", "הֵן (они ж.)"];
+
+        function buildBaseWords() {
+            const list = [];
+            VERBS_RAW.forEach((v, idx) => {
+                const [he, clean, binyan, root, prep, tr_ru, tr_en, ru, en, fr, ex_he, ex_ru, ex_en, ex_fr, pres, past, fut] = v;
+                // Разворачиваем 4 формы настоящего в 10 лиц
+                const pres10 = [
+                    { pronoun: PRONOUNS_10[0], he: `${pres[0]} / ${pres[1]}` },
+                    { pronoun: PRONOUNS_10[1], he: pres[0] },
+                    { pronoun: PRONOUNS_10[2], he: pres[1] },
+                    { pronoun: PRONOUNS_10[3], he: pres[0] },
+                    { pronoun: PRONOUNS_10[4], he: pres[1] },
+                    { pronoun: PRONOUNS_10[5], he: `${pres[2]} / ${pres[3]}` },
+                    { pronoun: PRONOUNS_10[6], he: pres[2] },
+                    { pronoun: PRONOUNS_10[7], he: pres[3] },
+                    { pronoun: PRONOUNS_10[8], he: pres[2] },
+                    { pronoun: PRONOUNS_10[9], he: pres[3] }
+                ];
+                // Прошедшее (9 форм -> 10 лиц: הֵם и הֵן совпадают)
+                const past10 = [
+                    { pronoun: PRONOUNS_10[0], he: past[0] },
+                    { pronoun: PRONOUNS_10[1], he: past[1] },
+                    { pronoun: PRONOUNS_10[2], he: past[2] },
+                    { pronoun: PRONOUNS_10[3], he: past[3] },
+                    { pronoun: PRONOUNS_10[4], he: past[4] },
+                    { pronoun: PRONOUNS_10[5], he: past[5] },
+                    { pronoun: PRONOUNS_10[6], he: past[6] },
+                    { pronoun: PRONOUNS_10[7], he: past[7] },
+                    { pronoun: PRONOUNS_10[8], he: past[8] },
+                    { pronoun: PRONOUNS_10[9], he: past[8] }
+                ];
+                // Будущее (9 форм -> 10 лиц: הֵם и הֵן совпадают)
+                const fut10 = [
+                    { pronoun: PRONOUNS_10[0], he: fut[0] },
+                    { pronoun: PRONOUNS_10[1], he: fut[1] },
+                    { pronoun: PRONOUNS_10[2], he: fut[2] },
+                    { pronoun: PRONOUNS_10[3], he: fut[3] },
+                    { pronoun: PRONOUNS_10[4], he: fut[4] },
+                    { pronoun: PRONOUNS_10[5], he: fut[5] },
+                    { pronoun: PRONOUNS_10[6], he: fut[6] },
+                    { pronoun: PRONOUNS_10[7], he: fut[7] },
+                    { pronoun: PRONOUNS_10[8], he: fut[8] },
+                    { pronoun: PRONOUNS_10[9], he: fut[8] }
+                ];
+
+                list.push({
+                    id: `v_${idx}`,
+                    hebrew: he,
+                    hebrewClean: clean,
+                    category: "verbs",
+                    binyan, root, prep,
+                    translit: { ru: tr_ru, en: tr_en, fr: tr_en },
+                    meaning: { ru, en, fr },
+                    example: { he: ex_he, ru: ex_ru, en: ex_en, fr: ex_fr },
+                    isVerb: true,
+                    tenses: { present: pres10, past: past10, future: fut10 }
+                });
+            });
+
+            WORDS_RAW.forEach((w, idx) => {
+                const [cat, he, clean, tr_ru, tr_en, ru, en, fr, ex_he, ex_ru, ex_en, ex_fr] = w;
+                list.push({
+                    id: `w_${idx}`,
+                    hebrew: he,
+                    hebrewClean: clean,
+                    category: cat,
+                    translit: { ru: tr_ru, en: tr_en, fr: tr_en },
+                    meaning: { ru, en, fr },
+                    example: { he: ex_he, ru: ex_ru, en: ex_en, fr: ex_fr },
+                    isVerb: false
+                });
+            });
+            return list;
+        }
+
+        const BASE_WORDS = buildBaseWords();
+
+        let state = {
+            lang: localStorage.getItem('ivrit_lang') || 'ru',
+            mode: 'he2native',
+            words: [...BASE_WORDS],
+            communityWords: [],
+            mistakes: JSON.parse(localStorage.getItem('ivrit_mistakes') || '[]'),
+            correct: Number(localStorage.getItem('ivrit_correct') || 0),
+            streak: 0,
+            currentQ: null,
+            pendingAIWord: null,
+            user: null
+        };
+
+        // Firebase
+        let auth = null, db = null;
+        if (FIREBASE_CONFIG.apiKey !== "YOUR_FIREBASE_API_KEY") {
+            try {
+                const app = initializeApp(FIREBASE_CONFIG);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                const qWords = query(collection(db, "public_words"), orderBy("createdAt", "desc"));
+                onSnapshot(qWords, (snap) => {
+                    state.communityWords = snap.docs.map(d => ({ id: d.id, ...d.data(), isCommunity: true }));
+                    state.words = [...state.communityWords, ...BASE_WORDS];
+                    updateCounts();
+                    renderDict();
+                });
+
+                onAuthStateChanged(auth, async (user) => {
+                    state.user = user;
+                    const btn = document.getElementById('auth-btn');
+                    const syncLabel = document.getElementById('sync-label');
+                    if (user) {
+                        btn.textContent = user.displayName?.split(' ')[0] || 'Выйти';
+                        syncLabel.textContent = `Облако (${state.words.length})`;
+                        const snap = await getDoc(doc(db, "users", user.uid));
+                        if (snap.exists()) {
+                            state.mistakes = snap.data().mistakes || [];
+                            state.correct = snap.data().correct || 0;
+                            updateCounts();
+                        }
+                    } else {
+                        btn.textContent = 'Войти';
+                        syncLabel.textContent = `База (${state.words.length})`;
+                    }
+                });
+            } catch (e) {
+                console.warn("Firebase init:", e);
+            }
+        }
+
+        window.toggleAuth = async () => {
+            if (!auth) return alert("Вставь FIREBASE_CONFIG в index.html для синхронизации.");
+            if (state.user) await signOut(auth);
+            else await signInWithPopup(auth, new GoogleAuthProvider());
+        };
+
+        async function syncProgress() {
+            localStorage.setItem('ivrit_mistakes', JSON.stringify(state.mistakes));
+            localStorage.setItem('ivrit_correct', String(state.correct));
+            updateCounts();
+            if (db && state.user) {
+                await setDoc(doc(db, "users", state.user.uid), {
+                    mistakes: state.mistakes,
+                    correct: state.correct,
+                    updatedAt: Date.now()
+                }, { merge: true });
+            }
+        }
+
+        window.speak = (text) => {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const clean = text.split('/')[0].trim();
+            const u = new SpeechSynthesisUtterance(clean);
+            u.lang = 'he-IL';
+            u.rate = 0.9;
+            window.speechSynthesis.speak(u);
+        };
+        window.speakCurrent = () => { if (state.currentQ) window.speak(state.currentQ.speakText); };
+
+        window.setLang = (l) => {
+            state.lang = l;
+            localStorage.setItem('ivrit_lang', l);
+            document.querySelectorAll('.lang-btn').forEach(b => {
+                b.className = b.dataset.lang === l
+                    ? 'lang-btn px-2 py-1 rounded-md bg-white text-blue-600 shadow-sm'
+                    : 'lang-btn px-2 py-1 rounded-md text-slate-600';
+            });
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.dataset.i18n;
+                if (UI_TEXT[l][key]) el.textContent = UI_TEXT[l][key];
+            });
+            renderDict();
+            renderPronouns();
+            nextQuestion();
+        };
+
+        window.switchTab = (tab) => {
+            ['train', 'dict', 'pronouns', 'ai'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`tab-${t}`);
+                btn.className = t === tab
+                    ? 'nav-tab px-3 py-2.5 text-xs font-bold border-b-2 border-blue-600 text-blue-600 whitespace-nowrap'
+                    : 'nav-tab px-3 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-500 whitespace-nowrap';
+            });
+        };
+
+        window.setTrainMode = (m) => {
+            state.mode = m;
+            document.querySelectorAll('.mode-btn').forEach(b => {
+                b.className = b.dataset.mode === m
+                    ? 'mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white'
+                    : 'mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700';
+            });
+            nextQuestion();
+        };
+
+        function updateCounts() {
+            document.getElementById('words-count').textContent = state.words.length;
+            document.getElementById('mistakes-count').textContent = state.mistakes.length;
+            document.getElementById('stat-correct').textContent = state.correct;
+            document.getElementById('stat-streak').textContent = state.streak;
+            document.getElementById('sync-label').textContent = `${state.user ? 'Облако' : 'База'} (${state.words.length})`;
+        }
+
+        window.nextQuestion = () => {
+            document.getElementById('quiz-feedback').classList.add('hidden');
+            let pool = state.words;
+            if (state.mode === 'verbs') pool = state.words.filter(w => w.isVerb && w.tenses);
+            if (state.mode === 'pronouns') pool = state.words.filter(w => w.category === 'pronouns');
+            if (state.mode === 'mistakes') pool = state.words.filter(w => state.mistakes.includes(w.id));
+            if (!pool.length) pool = state.words;
+
+            const word = pool[Math.floor(Math.random() * pool.length)];
+            const l = state.lang;
+            const qEl = document.getElementById('quiz-question');
+            const subEl = document.getElementById('quiz-sub');
+            const optEl = document.getElementById('quiz-options');
+            document.getElementById('quiz-badge').textContent = word.binyan || word.category;
+            optEl.innerHTML = '';
+
+            if (state.mode === 'verbs' && word.tenses) {
+                const tenseKeys = ['present', 'past', 'future'];
+                const tenseNames = {
+                    present: { ru: 'Настоящее', en: 'Present', fr: 'Présent' },
+                    past: { ru: 'Прошедшее', en: 'Past', fr: 'Passé' },
+                    future: { ru: 'Будущее', en: 'Future', fr: 'Futur' }
+                };
+                const tKey = tenseKeys[Math.floor(Math.random() * 3)];
+                const forms = word.tenses[tKey];
+                const form = forms[Math.floor(Math.random() * forms.length)];
+
+                qEl.className = 'text-3xl sm:text-4xl font-extrabold hebrew text-slate-900 mb-1';
+                qEl.textContent = form.he;
+                subEl.textContent = `${word.meaning[l]} (${word.hebrew})`;
+
+                const correctLabel = `${tenseNames[tKey][l]} — ${form.pronoun}`;
+                const distractors = new Set([correctLabel]);
+                while (distractors.size < 4) {
+                    const rt = tenseKeys[Math.floor(Math.random() * 3)];
+                    const rf = word.tenses[rt][Math.floor(Math.random() * word.tenses[rt].length)];
+                    distractors.add(`${tenseNames[rt][l]} — ${rf.pronoun}`);
+                }
+                state.currentQ = { word, correct: correctLabel, speakText: form.he };
+                Array.from(distractors).sort(() => Math.random() - 0.5).forEach(opt => renderOptionBtn(opt, false));
+            } else if (state.mode === 'native2he') {
+                qEl.className = 'text-2xl sm:text-3xl font-extrabold text-slate-900 mb-1';
+                qEl.textContent = word.meaning[l];
+                subEl.textContent = word.category;
+                const distractors = new Set([word.hebrew]);
+                while (distractors.size < 4) {
+                    distractors.add(state.words[Math.floor(Math.random() * state.words.length)].hebrew);
+                }
+                state.currentQ = { word, correct: word.hebrew, speakText: word.hebrew };
+                Array.from(distractors).sort(() => Math.random() - 0.5).forEach(opt => renderOptionBtn(opt, true));
+            } else {
+                qEl.className = 'text-3xl sm:text-4xl font-extrabold hebrew text-slate-900 mb-1';
+                qEl.textContent = word.hebrew;
+                subEl.textContent = word.translit[l];
+                const distractors = new Set([word.meaning[l]]);
+                while (distractors.size < 4) {
+                    distractors.add(state.words[Math.floor(Math.random() * state.words.length)].meaning[l]);
+                }
+                state.currentQ = { word, correct: word.meaning[l], speakText: word.hebrew };
+                Array.from(distractors).sort(() => Math.random() - 0.5).forEach(opt => renderOptionBtn(opt, false));
+            }
+        };
+
+        function renderOptionBtn(label, isHeb) {
+            const btn = document.createElement('button');
+            btn.className = `opt-btn p-3.5 rounded-xl border border-slate-200 hover:border-blue-400 text-left font-semibold text-sm transition ${isHeb ? 'hebrew text-xl text-right' : ''}`;
+            btn.textContent = label;
+            btn.onclick = () => handleAnswer(label, btn);
+            document.getElementById('quiz-options').appendChild(btn);
+        }
+
+        function handleAnswer(chosen, btn) {
+            const { word, correct } = state.currentQ;
+            const isOk = chosen === correct;
+            document.querySelectorAll('.opt-btn').forEach(b => {
+                b.disabled = true;
+                if (b.textContent === correct) b.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-800');
+            });
+
+            if (isOk) {
+                state.correct++;
+                state.streak++;
+                state.mistakes = state.mistakes.filter(id => id !== word.id);
+                document.getElementById('feedback-status').innerHTML = `<span class="text-emerald-600">✅ Верно!</span>`;
+            } else {
+                btn.classList.add('bg-rose-50', 'border-rose-500', 'text-rose-800');
+                state.streak = 0;
+                if (!state.mistakes.includes(word.id)) state.mistakes.push(word.id);
+                document.getElementById('feedback-status').innerHTML = `<span class="text-rose-600">❌ Ошибка: ${correct}</span>`;
+            }
+            syncProgress();
+            window.speak(word.hebrew);
+
+            const l = state.lang;
+            document.getElementById('feedback-example').innerHTML = `
+        <div class="hebrew font-bold text-base text-slate-800">${word.example.he}</div>
+        <div class="text-slate-600">${word.example[l]}</div>
+      `;
+
+            const tensesDiv = document.getElementById('feedback-tenses');
+            if (word.isVerb && word.tenses) {
+                tensesDiv.classList.remove('hidden');
+                tensesDiv.innerHTML = buildTensesHTML(word);
+            } else {
+                tensesDiv.classList.add('hidden');
+            }
+            document.getElementById('quiz-feedback').classList.remove('hidden');
+        }
+
+        function buildTensesHTML(word) {
+            const l = state.lang;
+            const titles = {
+                present: { ru: 'Настоящее (הֹוֶה)', en: 'Present (הֹוֶה)', fr: 'Présent (הֹוֶה)' },
+                past: { ru: 'Прошедшее (עָבָר)', en: 'Past (עָבָר)', fr: 'Passé (עָבָר)' },
+                future: { ru: 'Будущее (עָתִיד)', en: 'Future (עָתִיד)', fr: 'Futur (עָתִיד)' }
+            };
+            return ['present', 'past', 'future'].map(tKey => `
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <div class="bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700">${titles[tKey][l]}</div>
+          <div class="divide-y divide-slate-100">
+            ${(word.tenses[tKey] || []).map(f => `
+              <div onclick="speak('${f.he}')" class="flex items-center justify-between px-3 py-1.5 text-xs hover:bg-blue-50 cursor-pointer">
+                <span class="text-slate-500 font-medium">${f.pronoun}</span>
+                <span class="hebrew font-bold text-sm text-slate-900">🔊 ${f.he}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+        }
+
+        window.renderDict = () => {
+            const q = document.getElementById('search-input').value.toLowerCase().trim();
+            const cat = document.getElementById('cat-filter').value;
+            const l = state.lang;
+            const filtered = state.words.filter(w => {
+                if (cat === 'community' && !w.isCommunity) return false;
+                if (cat !== 'all' && cat !== 'community' && w.category !== cat) return false;
+                if (!q) return true;
+                return w.hebrew.includes(q) || w.hebrewClean.includes(q) ||
+                    w.meaning[l].toLowerCase().includes(q) || w.translit[l].toLowerCase().includes(q);
+            });
+
+            document.getElementById('dict-list').innerHTML = filtered.map(w => `
+        <div onclick="openWordModal('${w.id}')" class="bg-white border border-slate-200 hover:border-blue-400 rounded-2xl p-3.5 flex items-center justify-between cursor-pointer transition">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm text-slate-900">${w.meaning[l]}</span>
+              ${w.isCommunity ? '<span class="text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full font-bold">✨ AI</span>' : ''}
+              ${w.isVerb ? '<span class="text-[10px] bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-semibold">10 лиц × 3 вр.</span>' : ''}
+            </div>
+            <div class="text-xs text-slate-400 mt-0.5">${w.translit[l]} ${w.binyan ? '• ' + w.binyan : ''}</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="hebrew font-extrabold text-xl text-slate-900">${w.hebrew}</span>
+            <button onclick="event.stopPropagation(); speak('${w.hebrew}')" class="p-2 rounded-lg bg-slate-100 hover:bg-blue-100 text-blue-600 text-xs">🔊</button>
+          </div>
+        </div>
+      `).join('');
+        };
+
+        window.openWordModal = (id) => {
+            const w = state.words.find(x => x.id === id);
+            if (!w) return;
+            const l = state.lang;
+            document.getElementById('modal-he').textContent = w.hebrew;
+            document.getElementById('modal-tr').textContent = `${w.translit[l]} — ${w.meaning[l]}`;
+            document.getElementById('modal-body').innerHTML = `
+        <div class="bg-slate-50 p-3.5 rounded-2xl space-y-1 text-sm">
+          <div class="hebrew font-bold text-lg">${w.example.he}</div>
+          <div class="text-slate-600">${w.example[l]}</div>
+        </div>
+        ${w.isVerb && w.tenses ? buildTensesHTML(w) : ''}
+      `;
+            document.getElementById('word-modal').classList.remove('hidden');
+            window.speak(w.hebrew);
+        };
+        window.closeModal = () => document.getElementById('word-modal').classList.add('hidden');
+
+        function renderPronouns() {
+            const l = state.lang;
+            const pWords = state.words.filter(w => w.category === 'pronouns');
+            const sections = [
+                { title: { ru: "Личные местоимения (10)", en: "Personal Pronouns (10)", fr: "Pronoms personnels (10)" }, items: pWords.slice(0, 10) },
+                { title: { ru: "Притяжательные — שֶׁל (10)", en: "Possessive — שֶׁל (10)", fr: "Possessifs — שֶׁל (10)" }, items: pWords.slice(10, 20) },
+                { title: { ru: "Дательный падеж — לְ־ (10)", en: "Dative — לְ־ (10)", fr: "Datif — לְ־ (10)" }, items: pWords.slice(20, 30) },
+                { title: { ru: "Винительный падеж — אֶת (10)", en: "Accusative — אֶת (10)", fr: "Accusatif — אֶת (10)" }, items: pWords.slice(30, 40) },
+                { title: { ru: "С предлогами: עִם/אִתִּי, עַל, מִן, בִּשְׁבִיל, בִּגְלַל (28)", en: "With Prepositions (28)", fr: "Avec prépositions (28)" }, items: pWords.slice(40) }
+            ];
+
+            document.getElementById('pronouns-tables').innerHTML = sections.map(s => `
+        <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <div class="bg-slate-100 px-4 py-2.5 font-bold text-xs text-slate-800">${s.title[l]}</div>
+          <div class="divide-y divide-slate-100">
+            ${s.items.map(it => `
+              <div onclick="speak('${it.hebrew}')" class="flex items-center justify-between px-4 py-2.5 text-sm hover:bg-blue-50 cursor-pointer">
+                <span class="font-medium text-slate-800">${it.meaning[l]}</span>
+                <span class="text-xs text-slate-400">${it.translit[l]}</span>
+                <span class="hebrew font-bold text-base text-blue-700">🔊 ${it.hebrew}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+        }
+
+        window.generateWordAI = async () => {
+            const input = document.getElementById('ai-input').value.trim();
+            if (!input) return;
+            const btn = document.getElementById('ai-btn');
+            const status = document.getElementById('ai-status');
+            const preview = document.getElementById('ai-preview');
+
+            btn.disabled = true;
+            status.classList.remove('hidden');
+            preview.classList.add('hidden');
+
+            try {
+                const res = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: input })
+                });
+                if (!res.ok) throw new Error('API Error');
+                const data = await res.json();
+                state.pendingAIWord = data;
+                const l = state.lang;
+                document.getElementById('ai-preview-content').innerHTML = `
+          <div class="flex justify-between items-center">
+            <div>
+              <div class="font-bold text-base">${data.meaning[l]}</div>
+              <div class="text-xs text-slate-500">RU: ${data.meaning.ru} | EN: ${data.meaning.en} | FR: ${data.meaning.fr}</div>
+            </div>
+            <div class="hebrew text-2xl font-extrabold text-blue-700">${data.hebrew}</div>
+          </div>
+          <div class="text-xs bg-white p-2.5 rounded-xl border border-slate-200 mt-2">
+            <div class="hebrew font-bold">${data.example.he}</div>
+            <div class="text-slate-600">${data.example[l]}</div>
+          </div>
+        `;
+                preview.classList.remove('hidden');
+            } catch (err) {
+                alert("Ошибка ИИ-сервера. Проверь GEMINI_API_KEY в настройках Netlify.");
+            } finally {
+                btn.disabled = false;
+                status.classList.add('hidden');
+            }
+        };
+
+        window.saveGeneratedWord = async () => {
+            if (!state.pendingAIWord) return;
+            const wordObj = {
+                ...state.pendingAIWord,
+                createdAt: Date.now(),
+                author: state.user?.displayName || 'Student'
+            };
+            if (db) {
+                await addDoc(collection(db, "public_words"), wordObj);
+            } else {
+                wordObj.id = 'local_' + Date.now();
+                wordObj.isCommunity = true;
+                state.words.unshift(wordObj);
+                updateCounts();
+                renderDict();
+            }
+            document.getElementById('ai-input').value = '';
+            document.getElementById('ai-preview').classList.add('hidden');
+            alert("✅ Слово добавлено в общий словарь!");
+            switchTab('dict');
+        };
+
+        window.exportBackup = () => {
+            const blob = new Blob([JSON.stringify(state.words, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `ivrit_212_backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+        };
+
+        updateCounts();
+        renderDict();
+        renderPronouns();
+        nextQuestion();
+    </script>
+</body>
+
+</html>
